@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Scriptwriter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #09090b;
+      color: #fafafa;
+      min-height: 100vh;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+    .glass {
+      background: rgba(24, 24, 27, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(39, 39, 42, 0.5);
+    }
+    .scene-active {
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 0 1px #7c3aed, 0 0 20px rgba(124, 58, 237, 0.15);
+    }
+
+    /* Intro Animation */
+    @keyframes logo-glow {
+      0% { filter: drop-shadow(0 0 0px rgba(124,58,237,0)); transform: scale(0.8); opacity: 0; }
+      30% { filter: drop-shadow(0 0 30px rgba(124,58,237,0.6)); transform: scale(1.1); opacity: 1; }
+      60% { filter: drop-shadow(0 0 20px rgba(124,58,237,0.3)); transform: scale(1); opacity: 1; }
+      100% { filter: drop-shadow(0 0 0px rgba(124,58,237,0)); transform: scale(1); opacity: 1; }
+    }
+    @keyframes name-reveal {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes tagline-reveal {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes intro-fade-out {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.95); }
+    }
+    @keyframes main-fade-in {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+    .intro-logo {
+      animation: logo-glow 1.6s ease-out forwards;
+    }
+    .intro-name {
+      opacity: 0;
+      animation: name-reveal 0.8s ease-out 1s forwards;
+    }
+    .intro-tagline {
+      opacity: 0;
+      animation: tagline-reveal 0.6s ease-out 1.4s forwards;
+    }
+    .intro-fade-out {
+      animation: intro-fade-out 0.5s ease-in 2.2s forwards;
+    }
+    .main-fade-in {
+      animation: main-fade-in 0.6s ease-out 2.6s forwards;
+    }
+
+    /* Category cards */
+    .category-card {
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .category-card:hover {
+      border-color: rgba(124, 58, 237, 0.3);
+      transform: translateY(-2px);
+    }
+    .category-card.active {
+      border-color: #7c3aed;
+      background: rgba(124, 58, 237, 0.12);
+      box-shadow: 0 0 0 1px #7c3aed, 0 0 20px rgba(124, 58, 237, 0.08);
+    }
+
+    /* Tone pills */
+    .tone-pill {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .tone-pill:hover {
+      border-color: rgba(124, 58, 237, 0.4);
+      background: rgba(124, 58, 237, 0.08);
+    }
+    .tone-pill.active {
+      border-color: #7c3aed;
+      background: rgba(124, 58, 237, 0.18);
+      color: #c4b5fd;
+    }
+
+    /* Duration pills */
+    .duration-pill {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .duration-pill.active {
+      background: #7c3aed;
+      color: #fafafa;
+      border-color: #7c3aed;
+    }
+
+    /* Input focus */
+    .input-field:focus {
+      outline: none;
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15);
+    }
+
+    /* Generate button */
+    .gen-btn {
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      transition: all 0.25s ease;
+    }
+    .gen-btn:hover {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      box-shadow: 0 4px 25px rgba(124, 58, 237, 0.3);
+      transform: translateY(-1px);
+    }
+    .gen-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* Scene cards in results */
+    .scene-card textarea {
+      transition: border-color 0.2s;
+    }
+    .scene-card textarea:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.2);
+      outline: none;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(124, 58, 237, 0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(124, 58, 237, 0.2);
+    }
+    .tag-pill-emerald { background: rgba(16, 185, 129, 0.12); color: #34d399; border-color: rgba(16, 185, 129, 0.2); }
+    .tag-pill-cyan { background: rgba(6, 182, 212, 0.12); color: #22d3ee; border-color: rgba(6, 182, 212, 0.2); }
+    .tag-pill-amber { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.2); }
+    .tag-pill-rose { background: rgba(244, 63, 94, 0.12); color: #fb7185; border-color: rgba(244, 63, 94, 0.2); }
+
+    .badge-production {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 500;
+      border: 1px solid;
+    }
+
+    .hook-card {
+      border-left: 3px solid #7c3aed;
+      transition: all 0.2s;
+    }
+    .hook-card:hover {
+      background: rgba(124, 58, 237, 0.05);
+    }
+
+    .analytics-bar {
+      height: 4px;
+      background: rgba(39, 39, 42, 0.6);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .analytics-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+      background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    }
+
+    .waveform-bar {
+      animation: wave 1.2s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .waveform-bar:nth-child(1) { animation-delay: 0s; height: 30%; }
+    .waveform-bar:nth-child(2) { animation-delay: 0.1s; height: 55%; }
+    .waveform-bar:nth-child(3) { animation-delay: 0.15s; height: 40%; }
+    .waveform-bar:nth-child(4) { animation-delay: 0.05s; height: 65%; }
+    .waveform-bar:nth-child(5) { animation-delay: 0.2s; height: 35%; }
+    .waveform-bar:nth-child(6) { animation-delay: 0.12s; height: 70%; }
+    .waveform-bar:nth-child(7) { animation-delay: 0.08s; height: 45%; }
+    .waveform-bar:nth-child(8) { animation-delay: 0.18s; height: 60%; }
+    .waveform-bar:nth-child(9) { animation-delay: 0.06s; height: 50%; }
+    .waveform-bar:nth-child(10) { animation-delay: 0.14s; height: 38%; }
+    .waveform-bar:nth-child(11) { animation-delay: 0.1s; height: 58%; }
+    .waveform-bar:nth-child(12) { animation-delay: 0.16s; height: 42%; }
+    .waveform-bar:nth-child(13) { animation-delay: 0.04s; height: 68%; }
+    .waveform-bar:nth-child(14) { animation-delay: 0.11s; height: 32%; }
+    .waveform-bar:nth-child(15) { animation-delay: 0.07s; height: 52%; }
+    .waveform-bar:nth-child(16) { animation-delay: 0.13s; height: 48%; }
+    .waveform-bar:nth-child(17) { animation-delay: 0.09s; height: 62%; }
+    .waveform-bar:nth-child(18) { animation-delay: 0.17s; height: 36%; }
+    .waveform-bar:nth-child(19) { animation-delay: 0.03s; height: 56%; }
+    .waveform-bar:nth-child(20) { animation-delay: 0.19s; height: 44%; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+    .waveform-playing .waveform-bar { animation-play-state: running; }
+    .waveform-paused .waveform-bar { animation-play-state: paused; }
+  </style>
+</head>
+<body>
+
+<div id="app" class="min-h-screen">
+
+  <!-- ==================== INTRO SCREEN ==================== -->
+  <div id="introScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950 intro-fade-out">
+    <div class="intro-logo flex flex-col items-center">
+      <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-600 to-violet-800 flex items-center justify-center mb-6 shadow-2xl shadow-violet-600/20">
+        <i data-lucide="sparkles" class="w-10 h-10 text-white"></i>
+      </div>
+    </div>
+    <h1 class="intro-name text-3xl font-bold tracking-tight bg-gradient-to-r from-zinc-100 via-violet-200 to-zinc-100 bg-clip-text text-transparent mb-3">AI Scriptwriter</h1>
+    <p class="intro-tagline text-sm text-zinc-500 font-medium tracking-wide">Short-Form Video Scripts • Retention-Optimized</p>
+  </div>
+
+  <!-- ==================== MAIN UI ==================== -->
+  <div id="mainUI" class="opacity-0 main-fade-in" style="display:none">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between px-5 py-3 border-b border-zinc-800/60 bg-zinc-950/90 backdrop-blur-md z-20 sticky top-0">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center">
+          <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+        </div>
+        <span class="font-semibold text-sm text-zinc-100 tracking-tight">AI Scriptwriter</span>
+        <span class="hidden sm:inline text-[11px] text-zinc-500 bg-zinc-800/60 px-2 py-0.5 rounded-full">v2.0</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="document.getElementById('resultsSection').classList.add('hidden'); window.scrollTo({top:0,behavior:'smooth'})" class="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">New Script</button>
+      </div>
+    </header>
+
+    <!-- ==================== INPUT SECTION ==================== -->
+    <section id="inputSection" class="max-w-2xl mx-auto px-5 pt-8 pb-6">
+      
+      <!-- Category -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">Category</label>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+          <button onclick="selectCategory('finance')" data-cat="finance" class="category-card flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border border-zinc-800/60 bg-zinc-900/40 text-zinc-400 active">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">Finance</span>
+          </button>
+          <button onclick="selectCategory('tech')" data-cat="tech" class="category-card flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border border-zinc-800/60 bg-zinc-900/40 text-zinc-400">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">Tech & AI</span>
+          </button>
+          <button onclick="selectCategory('fitness')" data-cat="fitness" class="category-card flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border border-zinc-800/60 bg-zinc-900/40 text-zinc-400">
+            <i data-lucide="dumbbell" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">Fitness</span>
+          </button>
+          <button onclick="selectCategory('d2c')" data-cat="d2c" class="category-card flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border border-zinc-800/60 bg-zinc-900/40 text-zinc-400">
+            <i data-lucide="package" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">D2C Brand</span>
+          </button>
+          <button onclick="selectCategory('gaming')" data-cat="gaming" class="category-card flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border border-zinc-800/60 bg-zinc-900/40 text-zinc-400">
+            <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">Gaming</span>
+          </button>
+          <button onclick="selectCategory('lifestyle')" data-cat="lifestyle" class="category-card flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border border-zinc-800/60 bg-zinc-900/40 text-zinc-400">
+            <i data-lucide="sun" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">Lifestyle</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tone -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">Tone</label>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="selectTone('hyper-cut')" data-tone="hyper-cut" class="tone-pill px-4 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-xs font-medium text-zinc-400 active">Hyper-Cut</button>
+          <button onclick="selectTone('cinematic')" data-tone="cinematic" class="tone-pill px-4 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-xs font-medium text-zinc-400">Cinematic</button>
+          <button onclick="selectTone('storytime')" data-tone="storytime" class="tone-pill px-4 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-xs font-medium text-zinc-400">Storytime</button>
+          <button onclick="selectTone('green-screen')" data-tone="green-screen" class="tone-pill px-4 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-xs font-medium text-zinc-400">Green Screen</button>
+          <button onclick="selectTone('pov')" data-tone="pov" class="tone-pill px-4 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-xs font-medium text-zinc-400">POV</button>
+        </div>
+      </div>
+
+      <!-- Duration -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">Duration</label>
+        <div class="flex gap-2">
+          <button onclick="selectDuration(15)" data-dur="15" class="duration-pill flex-1 text-center text-xs font-medium px-3 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-zinc-400">15s</button>
+          <button onclick="selectDuration(30)" data-dur="30" class="duration-pill flex-1 text-center text-xs font-medium px-3 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-zinc-400 active">30s</button>
+          <button onclick="selectDuration(60)" data-dur="60" class="duration-pill flex-1 text-center text-xs font-medium px-3 py-2 rounded-lg border border-zinc-700/60 bg-zinc-900/40 text-zinc-400">60s</button>
+        </div>
+      </div>
+
+      <!-- Prompt -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">Prompt</label>
+        <textarea id="promptInput" rows="3" placeholder="Describe your video idea... e.g., &quot;I built a $10k/month side hustle with AI&quot; or &quot;Review this new gaming mouse&quot;" class="input-field w-full bg-zinc-900/60 border border-zinc-700/60 rounded-xl px-4 py-3 text-sm text-zinc-200 placeholder-zinc-600 resize-none leading-relaxed"></textarea>
+      </div>
+
+      <!-- Generate -->
+      <button id="generateBtn" onclick="generateScript()" class="gen-btn w-full flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl text-sm font-semibold text-white shadow-lg">
+        <i data-lucide="wand-2" class="w-4 h-4"></i>
+        <span>Generate Script</span>
+      </button>
+    </section>
+
+    <!-- ==================== RESULTS SECTION ==================== -->
+    <section id="resultsSection" class="hidden max-w-4xl mx-auto px-5 pb-12 pt-4">
+
+      <!-- Strategy Summary -->
+      <div id="chatSummary" class="glass rounded-xl p-5 mb-6 text-sm text-zinc-300 leading-relaxed"></div>
+
+      <!-- A/B Hook Testing -->
+      <div class="mb-8">
+        <div class="flex items-center gap-2 mb-4">
+          <i data-lucide="flask-conical" class="w-4 h-4 text-zinc-500"></i>
+          <h3 class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">A/B Hook Testing</h3>
+        </div>
+        <div id="abHookContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Scene Cards -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i data-lucide="scroll-text" class="w-4 h-4 text-zinc-500"></i>
+            <h3 class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Generated Scenes</h3>
+            <span id="sceneCount" class="text-[11px] text-zinc-600 bg-zinc-800/60 px-2 py-0.5 rounded-full">0 scenes</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleWaveform()" id="waveformToggle" class="flex items-center gap-1.5 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors px-2.5 py-1.5 rounded-lg border border-zinc-800/60">
+              <i id="waveformIcon" data-lucide="play" class="w-3 h-3"></i>
+              <span>Preview Audio</span>
+            </button>
+            <button onclick="downloadScript()" class="flex items-center gap-1.5 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors px-2.5 py-1.5 rounded-lg border border-zinc-800/60">
+              <i data-lucide="download" class="w-3 h-3"></i>
+              <span>Export</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini waveform -->
+        <div id="miniWaveform" class="glass rounded-xl p-3.5 mb-4" style="display:none">
+          <div id="waveform" class="waveform-paused flex items-end gap-[2px] h-10">
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+          </div>
+        </div>
+
+        <div id="sceneContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-[11px] text-zinc-700">
+      AI Scriptwriter • Short-Form Video Script Engine
+    </footer>
+  </div>
+</div>
+
+<script>
+// ========================================================================
+// STATE
+// ========================================================================
+const state = {
+  params: {
+    niche: 'finance',
+    genre: 'hyper-cut',
+    duration: 30,
+    premise: ''
+  },
+  scenes: [],
+  activeSceneId: null,
+  isGenerating: false,
+  waveformPlaying: false,
+  sceneCounter: 0
+};
+
+// ========================================================================
+// AI TEMPLATES
+// ========================================================================
+
+const AI_TEMPLATES = {
+  finance: {
+    hooks: [
+      "This {premise} method keeps 99% of people trapped in the cycle — and the worst part? The exit was always right in front of them. Here's the real way out.",
+      "Stop ignoring {premise} — here's how rich people actually build wealth while everyone else falls behind. The trick they don't want you to know.",
+      "I tested the {premise} method every guru recommends for 30 days — what emerged was so uncomfortable I hesitated to share. Full story here.",
+      "There's a {premise} loophole that Wall Street and the IRS have been using for decades. It's not illegal. It's not hard. And you walk past it every day.",
+      "I tested every {premise} strategy for 90 days — the #1 winner outperformed everything else by 4x. Full breakdown here.",
+      "At 22, I took a {premise} step my friends called reckless — today it's my passive income foundation. Here's exactly what I did.",
+      "You're probably making this {premise} mistake right now without realizing it — a leak costing you over 50,000 rupees. Fix it immediately.",
+      "What if I told you {premise} is the biggest wealth opportunity of the next 5 years — and most people will scroll right past it? This applies to you.",
+      "The wealthiest people share one {premise} habit that looks boring but compounds into life-changing results. Here's how it works and why most people get it backwards.",
+      "Every economic crash of the last 50 years followed the same {premise} pattern. Here's what the charts are saying — and the one move that protects your capital."
+    ],
+    visualScenes: [
+      "[SHOT: ECU macro -> WIDE reveal] Extreme close-up of stock market red numbers — sweat droplets on the screen. Camera slowly pushes in until numbers blur. [TRANSITION: Glitch-displacement] Cut to a dimly lit room — papers scattered under a desk lamp. [CAMERA: Gimbal push 0:00-0:04] [COLOR: Desaturated teal shadows with warm golden highlights]",
+      "[SHOT: Split screen comparison] Left: a stressed person surrounded by bills — fluorescent lighting. Right: someone calmly reviewing a portfolio at a coffee shop — sunshine and a smile. [LIGHTING: Cold clinical left vs warm natural right] [TRANSITION: Whip pan between frames]",
+      "[SHOT: Cinematic drone establishing] Drone shot of a city during golden hour — amber light on glass buildings. Zoom into one window — a minimalist apartment. [CAMERA: Drone to dolly push] [COLOR: Warm amber with deep blue shadows]",
+      "[SHOT: ECU of hands counting cash] Close-up of hands counting $100 bills, slowly. The sound of each note. [CAMERA: Handheld for intimacy] [LIGHTING: Warm pool on hands, deep shadows around] [TRANSITION: Quick whip to bank vault door slamming]",
+      "[SHOT: Low angle tracking] Person walking through the financial district at golden hour — slow motion 60fps. Tie flowing in the wind. [CAMERA: Gimbal tracking backwards] [COLOR: Desaturated midtones, boosted oranges]",
+      "[SHOT: POV smartphone banking app] First-person POV — balance going up in a banking app. [TRANSITION: Pull back reveal] A minimalist desk setup — MacBook, plant, coffee mug. [LIGHTING: Natural window light with monitor glow]",
+      "[SHOT: Macro graph animation] Animated graph on dark background — line drops then climbs at 45 degrees. [TRANSITION: Morph into 3D bar chart] Particles floating upward. [COLOR: Electric blue and neon green on black]",
+      "[SHOT: Dutch angle multi-monitor] Dutch angle of a trader — surrounded by multiple monitors, blue screen light. [CAMERA: Handheld for unease] [LIGHTING: Only monitor light] [TRANSITION: Zoom into eye reflecting candlestick charts]",
+      "[SHOT: Whip pan across cluttered desk] Whip pan across a messy desk — newspapers, calculator, food containers. Stops at a number circled multiple times. [CAMERA: Whip pan then static push]",
+      "[SHOT: Birds-eye flat lay] Overhead organized desk — MacBook, budget notebook, debit card, a single coin. [CAMERA: Crane down] [LIGHTING: Soft overhead diffusion] [COLOR: Clean bright aspirational]"
+    ],
+    audioScenes: [
+      "[SFX: Deep sub-bass heartbeat 60 BPM] [MUSIC: Filtered synth pad opening] [DELIVERY: Starts whisper then sudden energy] Here's the truth about {premise} that nobody on Instagram tells you — because it doesn't sell courses or get likes. It's uncomfortable. It's inconvenient. And it will keep you exactly where you are.",
+      "[SFX: Newspaper flap with echo] [MUSIC: Distant jazz piano] [DELIVERY: Conversational tone, 1-second pause mid-way] Wall Street has been exploiting this {premise} loophole for years — decades. Their entire business model depends on you not knowing about it. {PAUSE} But once you see it, you can't unsee it.",
+      "[SFX: Coin drop into glass with reverb] [MUSIC: 808 bass note held for 8 bars] [DELIVERY: Slow pace, 1.5-second pause after each sentence] This is the exact moment where most people give up. Right here. They see the initial discomfort of {premise} and assume it doesn't work. {PAUSE} But if you push through three more days — something shifts.",
+      "[SFX: Soft electronic pulse sidechained] [MUSIC: Deep house groove 118 BPM] [DELIVERY: Fast-talking teacher, clear enunciation] Let me explain {premise} in plain language. No jargon. No complicated charts. How this actually works in the real world — for regular people who just want to build something real.",
+      "[SFX: Cash register ding with shimmer reverb] [MUSIC: Upbeat major key progression] [DELIVERY: Excited, energetic, smile in voice] So what does {premise} actually mean for you? Let me walk through a realistic scenario. No get-rich-quick formula — this is what happens when you stay consistent for 12 months.",
+      "[SFX: Match striking then paper burning] [MUSIC: Orchestral sting to low cello drone] [DELIVERY: Serious, authoritative, voice drops at end of each sentence] The old {premise} playbook has been thrown out. Actually, it was never written for you in the first place. It was written by people who profit from keeping you confused. {PAUSE} But a new book is being written.",
+      "[SFX: 40Hz sub-bass hit with rumble] [MUSIC: Trap beat 140 BPM] [DELIVERY: Aggressive, challenging — but controlled] The bottom line on {premise} is this — it's not complicated. Not secret. Not behind a paywall. It's just uncomfortable. And that's its greatest strength. Because 99% of people will read 'uncomfortable' and scroll past. You won't.",
+      "[SFX: Gentle rain on window stereo] [MUSIC: Soft ambient drone C major 7] [DELIVERY: Calm, thoughtful, slight vulnerability in voice] I've been thinking a lot about {premise}. Not as a strategy or tactic — as a philosophy. And what I've found is this: the people who succeed aren't the smartest or the richest. They're the ones who show up when nobody's watching.",
+      "[SFX: Electronic glitch on ambient drone] [MUSIC: Synth arpeggio filter opening] [DELIVERY: Curious, breathless, sharing a secret] This is the part of {premise} nobody talks about because it sounds too good to be true. {PAUSE} But I've tested it. I've verified the math. And honestly? I still don't fully believe it. But the data doesn't need my belief.",
+      "[SFX: Vinyl crackle then needle drop] [MUSIC: Lo-fi hip hop 85 BPM] [DELIVERY: Storytelling style, mid-laugh] The first time I tried {premise}, I failed. Badly. Embarrassingly. {PAUSE} But that failure taught me more than any success ever could — because it showed me what not to do. And often, that's the most valuable knowledge of all."
+    ]
+  },
+  tech: {
+    hooks: [
+      "I replaced my entire workflow with {premise} — in 30 days — and the results were so efficient I felt regret for all those lost hours. Full setup here.",
+      "{premise} is the AI breakthrough quietly eliminating entire job categories — while creating new ones that didn't exist 6 months ago. Here's how to be part of this shift.",
+      "This {premise} workflow hack saved me 22 hours in a single week — and it's not that productivity trick you've seen on LinkedIn a thousand times. It's completely different.",
+      "I pitted {premise} against 3 human experts across 50 real tasks. AI didn't just match them — it outperformed in 31 cases. Full comparison here.",
+      "There's a {premise} feature that quietly launched last month that will change everything. Most power users don't even know about it yet. Your exclusive walkthrough.",
+      "Stop using {premise} the way everyone tells you to. The real paradigm shift is this — but only when you understand the architecture. The mental model here that 10x'd my quality.",
+      "I built and launched a micro-SaaS in 48 hours using {premise}. Zero code. Zero design skills. Full prompt chain and workflow here.",
+      "Most people use {premise} backwards — they treat it like a search engine when it's actually a collaborator. This one mental shift instantly doubles output quality.",
+      "I gave {premise} the same brief I gave my $5000/month developer. The results were so close I had to double-check which was which. Full blind test here.",
+      "I interviewed 27 power users of {premise} — the 1% who've integrated it into their daily lives. 5 patterns they all shared — right here."
+    ],
+    visualScenes: [
+      "[SHOT: ECU terminal window] Extreme close-up of code in a dark terminal — green characters on black background. [CAMERA: Static tripod] [COLOR: Neon green + electric blue on deep black] [TRANSITION: Glitch to split screen before/after workflow]",
+      "[SHOT: Wide establishing tech office] Floor-to-ceiling windows office overlooking a neon-lit city. MacBook open, coffee nearby. [CAMERA: Gimbal tracking] [COLOR: Clean teal/orange grade] [TRANSITION: Dissolve to person walking with AR overlays]",
+      "[SHOT: ECU screen recording] Screen recording of an AI interface — prompts being typed, output streaming in. [TRANSITION: Speed ramp 2x to 1x] Text overlay: '3 seconds vs 3 hours'",
+      "[SHOT: Dolly zoom into smartphone] Dolly zoom into a smartphone — {premise} app UI visible. Buttons glow, data processes. [TRANSITION: UI breaks screen frame into holographic panels]",
+      "[SHOT: Low angle server room] Low angle shot of a data center — blue LED servers extending to infinity. [CAMERA: Dolly forward] [COLOR: Cold industrial blue to warm aspirational white] [TRANSITION: Server lights dissolve into pristine desk setup]",
+      "[SHOT: POV behind laptop] POV from behind a laptop — hands typing rapidly. [LIGHTING: Screen glow as key light] [TRANSITION: Code compiles into beautiful visual interface]",
+      "[SHOT: Split screen before/after workflow] Left: stressful before scene — multiple tabs, notifications. Right: calm after scene — single dashboard, coffee, smile. [TRANSITION: Wipe reveal with time savings]",
+      "[SHOT: Macro hands on mechanical keyboard] Macro of hands on a custom keyboard — artisan keycaps, RGB lighting. [CAMERA: Gimbal glide macro to wide] [TRANSITION: RGB pulses into vibrant startup office]",
+      "[SHOT: ECU eye reflection] Extreme close-up of an eye — AI interface reflecting in the pupil. [TRANSITION: Zoom through pupil into cyberpunk digital space]",
+      "[SHOT: Top-down desk flat lay] Overhead organized desk — iPad, MacBook, Moleskine notebook. [LIGHTING: Soft overhead diffusion] [TRANSITION: Notebook sketches animate into floating 3D diagrams]"
+    ],
+    audioScenes: [
+      "[SFX: Keyboard clacks with electronic whoosh] [MUSIC: Driving techno 128 BPM] [DELIVERY: Fast-talking teacher, clear enunciation] Here's the {premise} workflow that completely changed how I work. I'm skeptical of every productivity tool. But this isn't just another tool — it's an entirely new possibility.",
+      "[SFX: Notification ping with robotic filter] [MUSIC: Minimal electronic pulse] [DELIVERY: Serious, authoritative] This is the mistake 99% of people make with {premise}. They treat it like a toy. {PAUSE} While the top 1% — who are quietly building empires with this technology — use it like a surgical instrument.",
+      "[SFX: Digital glitch stutter then silence] [MUSIC: Single synth note filter opening] [DELIVERY: Curious, breathless] This is the moment where {premise} does something that still stops me in my tracks. It's not the speed or accuracy. It's something else. Something like collaboration. {PAUSE} See? That was the moment everything clicked.",
+      "[SFX: Futuristic UI sounds rhythmic] [MUSIC: Upbeat tech 110 BPM filtered intro] [DELIVERY: Energetic, tutorial style] Let me walk through the {premise} setup from scratch. It takes just 4 minutes and 23 seconds — I timed it — and the ROI is so ridiculous you won't believe it.",
+      "[SFX: Deep synth pad warm stereo] [MUSIC: Ambient electronic no percussion] [DELIVERY: Calm, thoughtful] This is where {premise} gets really interesting. When you combine it with one small technique — a framing shift that takes 10 seconds — the output quality doesn't just improve slightly. It completely transforms.",
+      "[SFX: Triumphant orchestral chime] [MUSIC: Full electronic production] [DELIVERY: Confident, genuine excitement] The results of this {premise} experiment speak for themselves. A 40-hour week collapsed to 9.5 hours. And output quality improved — not just maintained, measurably better. See for yourself.",
+      "[SFX: Analog synth sweep filter opening] [MUSIC: Beat drop full production] [DELIVERY: High-energy, rapid-fire] The {premise} automation stack changed everything. I eliminated 3 tools, added 2 workflows, and reduced decision fatigue by 70%. The setup? One afternoon. Full architecture here.",
+      "[SFX: Rain on window with distant thunder] [MUSIC: Lo-fi hip hop 85 BPM] [DELIVERY: Intimate, thoughtful, like a voice note to a friend] The most unexpected result of integrating {premise} into my workflow wasn't speed or quality. It was that I changed my relationship with creative work. The fear of repetitive parts disappeared.",
+      "[SFX: Electric crackle then harmonic resolution] [MUSIC: Orchestral meets analog synths] [DELIVERY: Storytelling style] I remember the exact moment I realized {premise} isn't just a tool — it's a new paradigm. Sitting in a coffee shop at 2 PM, watching my AI agent handle a task that would have taken me until Thursday.",
+      "[SFX: Holographic interface sounds ethereal] [MUSIC: Retro synthwave 128 BPM] [DELIVERY: Inspirational, looking toward the future] Imagine: 12 months from now, you've integrated {premise} into every part of your work. Your output has doubled. Your stress is halved. Your creative capacity has expanded in ways you can't yet imagine. {PAUSE} That future starts today."
+    ]
+  },
+  fitness: {
+    hooks: [
+      "I did {premise} for 30 days and recorded everything — food, workouts, fatigue, breakthroughs — so you'd have an honest roadmap of what to expect when starting.",
+      "There's a specific {premise} technique elite athletes have been using for decades — it's not complicated, just counterintuitive. Here's the science behind it.",
+      "The {premise} method burns fat 3x faster than steady-state cardio — but only when you do it the right way, which most people get wrong.",
+      "I was deeply skeptical of {premise} — then I ran a 45-day experiment with weekly blood work and body scans. The results completely changed my mind.",
+      "Doctors have been quietly recommending a version of {premise} for years — but the fitness industry won't talk about it because it doesn't sell supplements or expensive programs.",
+      "This {premise} routine takes just 7 minutes a day, zero equipment, and triggers your body to burn calories for 18 hours after your workout. Here it is.",
+      "I tested {premise} against the most popular fitness programs for 60 days — same diet, same sleep. The winner wasn't even close. Here's why.",
+      "The science of {premise} says it's not about workout intensity — it's about the timing and sequencing of muscle group activation. Full neurological explanation here.",
+      "I optimized every variable of {premise} for 90 days — rest time, speed, angle, breathing patterns. 40% better results in half the time.",
+      "The most successful transformations share one thing that has nothing to do with the workout itself — it's a psychological reframe that makes consistency effortless. Here's how it works."
+    ],
+    visualScenes: [
+      "[SHOT: ECU sweat on skin pull back] Extreme close-up of a sweat droplet on a muscle — catching the morning light. Camera pulls back — home gym, pull-up bar, yoga mat. [LIGHTING: Golden hour sunrise through windows] [COLOR: Warm desaturated raw authentic]",
+      "[SHOT: Split screen wrong vs right form] Left: person struggling with a complex gym machine — bad form. Right: perfect bodyweight squat — balanced, stable. [LIGHTING: Left harsh fluorescent, right warm golden] [TEXT: 'Complexity is the enemy of consistency']",
+      "[SHOT: Cinematic slow motion outdoor] Outdoor workout at sunrise — fog over grass, 120fps slow motion. [CAMERA: Dolly tracking] [COLOR: Warm filmic orange/teal] [TRANSITION: Speed ramp slow on eccentric fast on concentric]",
+      "[SHOT: Time-lapse phone 30 days] Phone gallery — 30 days of progress photos. From hesitant first photo to confident final shot. [TRANSITION: Final photo fills frame then pull back to real person]",
+      "[SHOT: ECU food prep macro] Macro of cutting an avocado — clean knife slice. Hands building a colorful bowl — quinoa, chicken, vegetables. [TRANSITION: Fork to mouth cutting to mid-workout pull-up]",
+      "[SHOT: Living room transformation] {premise} routine in a living room — yoga mat, water bottle, dog nearby. [CAMERA: Fixed tripod fly-on-the-wall] [LIGHTING: Soft natural window light] [TRANSITION: Time-lapse of full routine in 10 seconds]",
+      "[SHOT: ECU muscle contraction macro] Macro of bicep contraction — skin shifts, muscle emerges. [CAMERA: Locked-off macro shallow depth] [LIGHTING: Harsh directional cross-light] [TRANSITION: Transparent skeletal overlay showing muscle engagement]",
+      "[SHOT: Before after 90 days] Strict split screen — Day 1 before: hesitant posture. Day 90 after: open posture, muscle definition, confidence. [LIGHTING: Identical for fair comparison] [TRANSITION: Slow dissolve on same pose same lighting]",
+      "[SHOT: POV trail run] First-person POV — trail run in the forest, feet on ground, breathing audible. [TRANSITION: Trail opens into mountain lake at sunrise] [SOUND: Heavy breathing then silence then 'This is what you're training for']",
+      "[SHOT: Interview style direct camera] Medium close-up — person talking directly to camera, genuine smile. [CAMERA: Locked-off interview framing] [LIGHTING: Natural window light] [TRANSITION: Dissolve to B-roll of them doing the {premise} routine]"
+    ],
+    audioScenes: [
+      "[SFX: Deep inhale then slow exhale] [MUSIC: Ambient drone 6 BPM] [DELIVERY: Calm, instructive, clear enunciation] I'm going to show you how {premise} works — and more importantly — why your body responds at a cellular level. This isn't bro science. This is exercise physiology. And you can do it right now.",
+      "[SFX: Heart monitor beep 72 to 110 BPM] [MUSIC: Electronic pulse building] [DELIVERY: Starts calm then high intensity] Here's the science that will change how you think about {premise} forever. EPOC — Excess Post-Exercise Oxygen Consumption. Your body's calorie burn continues for 24 hours after your workout. Not during — after.",
+      "[SFX: Water drop amplified] [MUSIC: Soft piano single notes] [DELIVERY: Focused, precise, coaching tone] Let me show you the difference between {premise} movement that wastes time and one that transforms your body. The difference is small — about a 4-degree angle. But the impact on muscle recruitment is massive.",
+      "[SFX: Energetic beat 140 BPM] [MUSIC: Full workout aggressive] [DELIVERY: High energy, trainer voice] This is the 30-day {premise} challenge. The difference between Day 1 and Day 30 — not just in the mirror, but in how you feel. Day 1: pain, uncertainty. Day 30: you walk differently, breathe differently, carry yourself differently.",
+      "[SFX: Timer beeping then done tone] [MUSIC: Beat continues with filter shift] [DELIVERY: Encouraging, honest] Most people quit {premise} around Day 10. The novelty wears off and the discomfort sets in. {PAUSE} Day 10 isn't a wall. Day 10 is a door. Push through it and everything changes.",
+      "[SFX: Gentle acoustic swell] [MUSIC: Acoustic folk 90 BPM] [DELIVERY: Warm, inclusive] What I love most about {premise} — it doesn't care about your excuses. No gym? Do it in the living room. No equipment? Bodyweight is plenty. No time? It only takes 11 minutes.",
+      "[SFX: Distant crowd cheering then single clap] [MUSIC: Inspirational orchestral swell] [DELIVERY: Emotional, thoughtful, weight in voice] After 30 days of {premise}, I'm looking at someone I barely recognize. The body changed — yes. But more importantly — the person inside this body now believes they can finish something hard. {PAUSE} And that belief changes everything.",
+      "[SFX: Rain on window calming] [MUSIC: Lo-fi jazz hop 78 BPM] [DELIVERY: Thoughtful, intimate, voice note to a friend] After teaching {premise} to over 200 people, I've noticed — the ones who transform aren't the ones with the most willpower. They're the ones who stop negotiating with themselves. They decide. And once they decide, the 5 AM brain doesn't get a veto.",
+      "[SFX: Gravel crunch underfoot] [MUSIC: Downtempo electronic] [DELIVERY: Storytelling style] I was on a walk when I realized why {premise} works when other methods fail. The exercises are simple. The time commitment is low. The secret is the feedback loop. Do {premise} today, and tomorrow your body sends a signal — pain, energy, better sleep. That signal is proof. And proof is stronger than motivation.",
+      "[SFX: Genuine laughter then exhale] [MUSIC: Upbeat indie pop 110 BPM] [DELIVERY: Funny, energetic, real] I promise you the first time I tried {premise}, I looked absolutely ridiculous. I was sore in places I didn't know existed. {PAUSE} But I came back the next day. And somewhere around Day 17, something shifted. It got easier. And then — fun."
+    ]
+  },
+  d2c: {
+    hooks: [
+      "Stop overpaying for {premise} — I found the exact same product for 73% less, from the same manufacturer. Here's how to check quality so you don't fall for white-label markup.",
+      "I bought and tested TikTok Shop's top 5 viral {premise} products for 14 days — build quality, performance, durability. The full truth here.",
+      "There's a {premise} dupe so close to the $300 original that even the packaging dimensions are within 0.5mm. I bought both and did a forensic comparison.",
+      "Amazon's top-rated {premise} product has 50,000+ five-star reviews — but after 30 days of testing and analyzing review patterns, here's the real story.",
+      "I spent $1,847 testing every {premise} option on the market — 17 products across 4 price points. The winner is just $39 and beat 10x more expensive products in 6 of 7 tests.",
+      "That {premise} product every influencer uses off-camera — I found the exact model through a supplier database search. Full reveal here.",
+      "I tested {premise} against a $12 drugstore alternative for 30 days — with photos, measurements, and honest notes. The results shattered everything I believed about price vs performance.",
+      "There's a little-known return policy that lets you test {premise} risk-free for 90 days — brands don't advertise it because they're banking on you forgetting to return. Here it is.",
+      "The {premise} industry runs on 600-900% markup — I tracked one product from a Chinese factory ($4.27) to Amazon listing ($49.99). With photos at every stage.",
+      "I put {premise} through 7 days of brutal stress testing — heat, drops, continuous use, accidental wash cycle. See what survived and whether the marketing holds up."
+    ],
+    visualScenes: [
+      "[SHOT: Birds-eye flat lay] Overhead shot of {premise} product on marble counter — window light, soft shadows. Hands gently unboxing. [LIGHTING: Soft diffused natural window light] [COLOR: Warm desaturated clean minimal]",
+      "[SHOT: Split screen luxury vs dupe] Side-by-side comparison — left: $200 brand version. Right: $39 {premise} dupe. [CAMERA: Locked-off both sides then macro ECU] [LIGHTING: Even clinical for fair comparison]",
+      "[SHOT: Unboxing real home] Person sitting on living room floor opening an Amazon box. Natural light, slight mess — real home, not a studio. [CAMERA: Handheld documentary energy] [COLOR: Warm allowing real life imperfections]",
+      "[SHOT: ECU product in use detailed demo] Macro of {premise} product — every mechanical movement in crisp detail. [CAMERA: Macro ECU then gimbal pullback] [TRANSITION: Pull back to reveal user's genuine reaction — eyes widening approving nod]",
+      "[SHOT: Before after problem solution] Split screen — before: the problem {premise} solves. After: the solution. [LIGHTING: Before cold unflattering, after warm aspirational] [TRANSITION: Before peels away like a sticker revealing after underneath]",
+      "[SHOT: Aesthetic shelfie] Wide shot of a stylish shelf — {premise} product alongside coffee and a plant. [CAMERA: Dolly push into product] [LIGHTING: Golden hour sunlight] [COLOR: Warm filmic Instagram-worthy]",
+      "[SHOT: Direct-to-camera honest reviewer] Medium close-up — person holding the product, talking directly to camera. [CAMERA: Locked-off interview framing] [LIGHTING: Warm key with soft fill] [COLOR: Clean warm natural skin tones]",
+      "[SHOT: Time-lapse 30 days of use] Time-lapse of using the {premise} product daily — the experience unfolding over 30 days. [CAMERA: Fixed for timelapse] [TRANSITION: Day 30 freeze frame then person examines product]",
+      "[SHOT: Destroy test extreme conditions] Dropping, soaking, scratching the {premise} product in a controlled setting — every test in crisp slow motion. [CAMERA: High-speed camera] [LIGHTING: Bright clinical forensic documentary style]",
+      "[SHOT: Comparison grid all tested] Grid of all {premise} options — each with a score. [TRANSITION: Grid collapses to show only the winner] [SOUND: Electronic sorting then triumphant chime]"
+    ],
+    audioScenes: [
+      "[SFX: Tape ripping then box opening whoosh] [MUSIC: Upbeat indie pop filtered intro] [DELIVERY: Excited but honest] I ordered {premise} because it was everywhere — TikTok, Instagram, billboards. And I was skeptical. Deeply skeptical. But after 30 days of testing, here's the honest, unsponsored, real truth.",
+      "[SFX: Satisfying mechanical click product locks] [MUSIC: Single piano note holds then releases] [DELIVERY: Measured, thoughtful, first impressions] First impression out of the box — the build quality of {premise} is surprising. It has weight. Feels solid in hand. {PAUSE} I don't want to be impressed by packaging, but I have to admit — they got something right.",
+      "[SFX: Electronic comparison two-tone beep] [MUSIC: Suspenseful build then release] [DELIVERY: Presenter energy, clear, authoritative] Left: market leader at $219. Right: {premise} at $37.99. I want you to look at these two products and tell me which is which. {PAUSE} I ran 14 comparison tests. In 11 of them, {premise} matched or beat the premium.",
+      "[SFX: Gentle product usage sounds] [MUSIC: Soft neutral ambient] [DELIVERY: Tutorial style, clear, patient] Let me show you {premise} in real-world conditions. Not on a perfect countertop with perfect lighting — in an average home, with average use. {PAUSE} Watch closely — first use tells you everything about build quality.",
+      "[SFX: Cash register ding with shimmer] [MUSIC: Upbeat chord progression] [DELIVERY: Friendly, direct, like a buddy sharing a great deal] Here's what the marketing team won't tell you — the real value of {premise} isn't in the product, it's in what it replaces. I calculated it — paid for itself in the first month. This isn't an expense. It's an investment.",
+      "[SFX: Journal pages flipping] [MUSIC: Lo-fi beat 78 BPM] [DELIVERY: Diary energy, intimate, thoughtful] Week 3 of the {premise} test — I have to be honest, I didn't expect to feel this way. I was ready to be disappointed. {PAUSE} But three weeks in, I'm genuinely struggling to find major flaws. And that's not what I expected to say.",
+      "[SFX: Satisfying thunk product on surface] [MUSIC: Decisive chord conclusion] [DELIVERY: Direct, confident, final verdict] After 30 days of daily use, the final verdict on {premise} — yes. With some caveats. Here's where it shines, where it falls short, and who I'd recommend it to and who I wouldn't.",
+      "[SFX: Zoom call chime then typing] [MUSIC: Minimal synth pad atmospheric] [DELIVERY: Professional, analytical] I spent 6 hours researching the manufacturer of {premise} — supply chain, certifications, factory audits. Here's what I found. The same factory that makes the $39 {premise} also manufactures for three premium brands selling at 6x the price. {PAUSE} The specs are nearly identical. Only the logo is different.",
+      "[SFX: Microwave beep fridge hum kitchen sounds] [MUSIC: Upbeat breakfast 100 BPM] [DELIVERY: Morning routine energy] I've been using {premise} for 2 weeks and the most surprising thing is — I keep forgetting I'm testing it. It's become part of my routine. That seamless integration — where a product fits so naturally you stop noticing it — is the highest compliment I can give.",
+      "[SFX: Record scratch sound] [MUSIC: Stops suddenly silence] [DELIVERY: Direct to camera, serious, whisper] Before you buy {premise}, there's one thing you need to know that every sponsored review is hiding from you. {PAUSE} I accidentally read it in the warranty fine print. It's not illegal or dangerous. But it will affect your decision."
+    ]
+  },
+  gaming: {
+    hooks: [
+      "I found a {premise} setting configuration that feels like aimbot — after 2000 hours of testing, this combination permanently changed my aim.",
+      "I used a {premise} strategy for 30 days and climbed from Bronze to Diamond with a 68% win rate. Full framework, drills, and mental approach here.",
+      "There's a {premise} meta that the top 0.1% of players have been quietly using for months — I found it after analyzing 500+ hours of pro VODs. It's a legit strategy.",
+      "You're making a {premise} mistake in the first 30 seconds of every match that's costing you the game — and once I point it out, you'll see it everywhere. Here's the habit.",
+      "I found a {premise} interaction that developers have confirmed is working as intended — and it's so powerful I'm nervous to share it.",
+      "The gap between hardstuck and top-tier players isn't aim or reaction time — it's a {premise} decision-making framework you can learn in 10 minutes.",
+      "I reverse-engineered the #1 ranked player's {premise} technique through 40 hours of VOD analysis. Full breakdown — positioning, timing, prioritization.",
+      "There's a {premise} mechanic the tutorial ignores, guides get wrong, and pros use unconsciously. I built a training routine to master it in 3 weeks.",
+      "The {premise} strategy pros use in tournaments is fundamentally different from ranked play — because they're playing a different game. Here's that mindset shift.",
+      "I built a custom {premise} training regimen — spaced repetition, interleaving, deliberate practice — and went from average to top 3% in 60 days. Full curriculum here."
+    ],
+    visualScenes: [
+      "[SHOT: High-octane gameplay montage] Fast montage of gameplay — insane kills, clutch moments, each clip 1-2 seconds. [TRANSITION: Everything stops freeze frame on final kill] [SOUND: Heavy bass hits on each kill]",
+      "[SHOT: Split screen before/after settings] Left: default settings — sluggish, cluttered HUD. Right: optimized {premise} settings — clean HUD, precise crosshair. [TRANSITION: Left glitches and settings transfer to right]",
+      "[SHOT: Cinematic setup tour] Slow pan of gaming setup — custom keyboard, ultrawide monitor, RGB lighting, high-end headphones. [CAMERA: Gimbal glide slow smooth] [COLOR: Neon purple cyan deep blacks]",
+      "[SHOT: Dual camera facecam + gameplay] Split: 70% gameplay, 30% player face — focused microexpressions. [TRANSITION: Huge play hits — explosive reaction] [LIGHTING: RGB bias lighting rim light]",
+      "[SHOT: Slow-motion breakdown tactical] Critical moment at 25% speed — on-screen annotations, arrows, thought process. [CAMERA: In-game replay free camera] [TRANSITION: Pause on crucial frame with minimap highlight]",
+      "[SHOT: Rank progression visualization] Animated rank from Bronze to Diamond — particle burst on each promotion. [TRANSITION: UI element transitions to real-life reaction] [SOUND: Celebratory rank-up sounds culminating in orchestral swell]",
+      "[SHOT: Before after gameplay transformation] 3 months ago vs now — clear improvement. [CAMERA: Identical in-game settings] [TRANSITION: Clean vertical wipe with swoosh sound]",
+      "[SHOT: Training mode practice routine] Structured drill — target tracking, flicking, movement exercises. [SOUND: Lo-fi focus music building to high-energy] [TRANSITION: Montage cuts to real-game application]",
+      "[SHOT: Low-light streaming setup moody] Dim lighting — monitor glow, RGB strips, neon sign. [CAMERA: Wide establishing then push into tighter frame] [COLOR: Deep blues purples with warm neon highlights]",
+      "[SHOT: ECU hands on keyboard mouse] Extreme close-up of hands — left dancing on WASD, right making micro-adjustments. [CAMERA: Macro lens shallow depth] [LIGHTING: RGB keyboard backlighting from below] [SOUND: ASMR mechanical switches mouse glides]"
+    ],
+    audioScenes: [
+      "[SFX: Game menu click electronic warp] [MUSIC: Atmospheric synth pad filtered intro] [DELIVERY: Excited whisper, sharing a secret] OK so here's the thing about {premise} nobody is really talking about. I found this accidentally in the practice range and when I realized it, I laughed because it felt so unfair.",
+      "[SFX: Headshot ding echo then kill confirm] [MUSIC: Trap beat drops 140 BPM] [DELIVERY: High-energy breakdown, fast talking, synced with gameplay] Watch this play frame by frame. See how the crosshair is already exactly where the enemy's head is about to be? That's not luck. That's {premise} in action.",
+      "[SFX: Rapid mechanical keyboard switches] [MUSIC: Lo-fi study beats 85 BPM] [DELIVERY: Tutorial energy, clear, methodical] These are my exact {premise} settings. I've spent 2000+ hours fine-tuning every variable — DPI, sensitivity, ADS multiplier. Every number, every slider is here — and the reason behind each one.",
+      "[SFX: Match start horn countdown] [MUSIC: Epic orchestral intro] [DELIVERY: Deep focus, low voice] Same map. Same skill rating. But something is different this time. {PAUSE} This time I'm applying the {premise} adjustments. Watch the first engagement. Positioning. How I peak. How I commit.",
+      "[SFX: Rank-up sound with crowd cheering] [MUSIC: Triumphant orchestral swell] [DELIVERY: Tired but excited, heavy breathing, joyfully screaming] After two weeks of non-stop {premise} practice — 6 hours a day, drills, VOD analysis — it happened. That rank-up sound I've been chasing. {PAUSE} The rank doesn't matter. What matters is that the system works.",
+      "[SFX: Clutch moment music swell] [MUSIC: Intense pulsing matching heartbeat] [DELIVERY: Live commentary, intensity building] This moment. 1v3 situation. Pressure at its peak. Without the {premise} positioning framework, I lose this 9 times out of 10. But one small reposition — and everything changes. {PAUSE} Watch. Clean.",
+      "[SFX: Keyboard fades out room tone] [MUSIC: Ambient outro synth pad] [DELIVERY: Calm, reflective, post-game] So this is the {premise} routine that took me from Gold to Diamond in 7 weeks. Not by becoming mechanically better overnight — by turning off autopilot and playing with intention. {PAUSE} Try it for 7 days. Then tell me your rank.",
+      "[SFX: Discord notification voice note click] [MUSIC: Lo-fi electronic 90 BPM] [DELIVERY: Friendly, voice note energy] Yo I just finished my {premise} session and something clicked. Like actually clicked. That feeling when a mechanic suddenly makes sense and you can't believe you never saw it before? {PAUSE} Happened tonight. Three games in a row. I was playing a different game.",
+      "[SFX: Game winning fanfare] [MUSIC: Victory music full orchestration] [DELIVERY: Joyfully insane, laughing] Yes! {laughing} I can't believe that actually worked. That {premise} play I've been practicing for 3 weeks — I pulled it off in a real ranked game in a clutch situation. {PAUSE} This is why we practice. This is why we grind.",
+      "[SFX: Game client closing click then silence] [MUSIC: Soft electronic outro fade] [DELIVERY: Relaxed, satisfied, sign-off] That's all for today's {premise} deep dive. I have another 20 hours of VOD analysis to get through — but I wanted to get this to you first. Trust the framework. Trust the process. And I'll see you next time. {PAUSE} GG everyone."
+    ]
+  },
+  lifestyle: {
+    hooks: [
+      "I did {premise} consistently for 30 days and recorded every single day — the good days, the bad days, the moments I wanted to quit — and the lessons that changed my perspective.",
+      "There's one {premise} habit every successful person shares — from CEOs to artists to athletes — and it's not what you think. It's simple and harder than any productivity hack.",
+      "I quit {premise} for 7 days — as an experiment — and what I discovered about my habits made me completely restructure my routine.",
+      "Most people do {premise} backwards — they focus on results when they should focus on identity. I tested this theory for 90 days — the difference was staggering.",
+      "There's a {premise} approach that ancient philosophy has been teaching for thousands of years — and modern self-improvement culture has buried it in complexity. I stripped away the noise and found 3 principles that actually work.",
+      "I tested the most popular {premise} methods against each other for 60 days — measuring mood, energy, productivity daily. The winner surprised me.",
+      "That {premise} change that had the biggest impact on my life — it cost zero rupees and took less than 5 minutes a day. But implementing it required completely changing how I think about habits.",
+      "I lived the principles of {premise} for 30 days that I usually only practice on weekends — with full commitment. The way I view my everyday life has completely shifted.",
+      "The most transformative {premise} practice isn't glamorous or Instagrammable — but done consistently over time, it quietly changes your life. Here's the unsexy truth.",
+      "I failed at {premise} 7 times before it stuck — and each failure taught me something essential that no book or course ever covered. Here are the 7 lessons and the one thing that finally made it work."
+    ],
+    visualScenes: [
+      "[SHOT: Aesthetic morning routine golden light] Morning routine — golden sunlight streaming through windows. Person slowly waking up, stretching, taking a moment of stillness. [CAMERA: Gimbal glide smooth observational] [LIGHTING: Golden hour warm directional] [COLOR: Warm tones amber gold filmic]",
+      "[SHOT: Farmers market authentic interaction] Person walking through a farmers market — picking fresh vegetables, chatting with the farmer. [CAMERA: Handheld documentary-style] [LIGHTING: Natural outdoor then warm kitchen] [COLOR: Vibrant natural produce colors]",
+      "[SHOT: Cinematic bedroom morning stillness] Wide shot of minimalist bedroom — white sheets, breeze through window, sun patterns on walls. [CAMERA: Locked-off wide then slow push] [LIGHTING: Soft diffused morning through sheers]",
+      "[SHOT: Desk workspace productive morning] Organized desk — journal open, coffee, plant, a book. Hand writing then pausing. [CAMERA: Crane down for flat lay] [LIGHTING: Natural window light changing] [TRANSITION: Time-lapse of morning passing]",
+      "[SHOT: Trying something new vulnerable moment] Person trying {premise} for the first time — real struggle, hesitation. [CAMERA: Handheld close capturing micro-expressions] [LIGHTING: Natural available keeping it real] [TRANSITION: Struggle transforms into breakthrough smile]",
+      "[SHOT: Nature yoga meditation outdoors] Yoga in a natural setting — by a lake, in the forest, at sunset. [CAMERA: Wide establishing then medium] [LIGHTING: Golden hour even diffused] [TRANSITION: Practice ends with breath and smile]",
+      "[SHOT: Cozy evening routine wind-down] Evening routine — herbal tea, candle, cozy chair, book. [CAMERA: Intimate close of details] [LIGHTING: Warm lamplight pools of gold] [COLOR: Deep warm tones amber]",
+      "[SHOT: Walking in the city contemplative] City walk during golden hour — phone not in hand, just present. [CAMERA: Third-person tracking] [LIGHTING: Golden to blue hour] [TRANSITION: Walk ends at favourite quiet spot]",
+      "[SHOT: Creative practice flow state] Deep in creative work — painting, writing, music. [CAMERA: Observational without interfering] [TRANSITION: Session ends with satisfied nod] [SOUND: Sounds of the creative process]",
+      "[SHOT: Rainy day cozy interior] Rain on window — inside: candle, tea, book, cat nearby. [CAMERA: Static observing fixed position] [LIGHTING: Overcast light through rain vs warm lamp] [COLOR: Cool blue-grey outside warm amber inside]"
+    ],
+    audioScenes: [
+      "[SFX: Soft alarm birds outside gentle morning] [MUSIC: Acoustic fingerpicked 72 BPM] [DELIVERY: Morning voice, slightly raspy, real, 7 AM energy] Morning of Day 1 of the {premise} challenge. Being honest — I'm not excited. Everything is telling me to stay in bed. But that's exactly the point. The discomfort is the signal that this matters.",
+      "[SFX: Coffee pouring soft ambient] [MUSIC: Lo-fi morning playlist 78 BPM] [DELIVERY: Thoughtful, like talking to a friend] The thing about {premise} nobody prepares you for — it's not the physical change. It's the mental shift. The way you start noticing things you used to ignore. That quiet voice that shows up every day and says — keep going. That's where the real transformation happens.",
+      "[SFX: Journal pages rustling soft pen] [MUSIC: Ambient piano simple progression] [DELIVERY: Diary-like, intimate, thinking out loud] Day 14 of {premise}. Something has shifted. Can't pinpoint exactly when — there was no dramatic moment. But I found myself enjoying this practice. Not just the results — the act of doing it daily. {PAUSE} Two weeks ago if someone told me that, I would have laughed.",
+      "[SFX: Deep exhale birds chirping outdoor peace] [MUSIC: Fingerpicked acoustic 80 BPM] [DELIVERY: Warm, smile in voice] The best part of {premise}? It forced me to slow down. In a world that wants your attention every second — having something that tells you to be present, is priceless. Not to be productive — to be present. There's a difference, and {premise} taught me that.",
+      "[SFX: Laughter captured in voice] [MUSIC: Upbeat acoustic bright hopeful] [DELIVERY: Laughing, warm, surprised] I caught myself today genuinely looking forward to {premise}. Like actually excited. When did that happen? When did this go from 'should do' to 'want to do'? {PAUSE} I think that was the moment everything changed.",
+      "[SFX: Rain on window cozy room ambiance] [MUSIC: Ambient electronic warm pads] [DELIVERY: Calm, honest, unpolished] I'm not saying {premise} will fix your life. That's a ridiculous promise. But I am saying this is one thing I did consistently for 30 days. In a world where I can't even keep a plant alive — that says something. {PAUSE} And maybe that's enough.",
+      "[SFX: Evening wind chimes warm outro] [MUSIC: Acoustic gentle guitar fade 68 BPM] [DELIVERY: Satisfied, grateful, signing off] 30 days of {premise}. Started as a challenge, became part of my life. Because somewhere around Day 17, this practice became my identity. Not something I do — something I am. {PAUSE} And that's the only change that sticks.",
+      "[SFX: Pages of book turning soft rhythmic] [MUSIC: Classical guitar intimate solo] [DELIVERY: Thoughtful, choosing words carefully] I was thinking about why {premise} works when other self-improvement attempts fail. And I believe it's because it doesn't ask you to become someone else. It asks you to become more of who you already are. Remove the noise, remove the performance, remove the shoulds — just stay. {PAUSE} That's both terrifying and liberating.",
+      "[SFX: Footsteps on wood settling into chair] [MUSIC: Minimal ambient spacious 60 BPM] [DELIVERY: Evening energy, tired but fulfilled] Day 30 is done. I'm sitting here writing this and I don't feel any dramatic transformation. No transformation montage. Just a quiet sense of fulfillment — of keeping a promise to myself for an entire month. {PAUSE} And honestly? That quiet feeling is worth more than any dramatic change.",
+      "[SFX: Candle being lit gentle flicker] [MUSIC: Soft piano strings hopeful intimate] [DELIVERY: Writing by candlelight diary energy] If {premise} has taught me one thing it's this — the person you want to become is already inside you. Not waiting to be created — waiting to be uncovered. And the daily practice of {premise} isn't creating a new you. It's removing everything that's been hiding the real you. {PAUSE} And that is worth showing up for every single day."
+    ]
+  }
+};
+
+const GENRE_MODIFIERS = {
+  'hyper-cut': {
+    pace: 'rapid-fire cuts every 1.5-2 seconds, aggressive transitions, bold kinetic text overlays, speed ramps',
+    tone: 'urgent, high-energy, confrontational, pattern-interrupt driven',
+    audioStyle: 'fast delivery, staccato phrasing, sound design heavy, minimal silence, constant sensory input',
+    beatStructure: 'Hook (0-4s) -> Problem (4-8s) -> Twist (8-12s) -> Solution (12-18s) -> Proof (18-24s) -> CTA (24-30s)',
+    visualRhythm: 'maximum 3 shots per scene, whip pans between setups, crash zooms on emphasis points'
+  },
+  'cinematic': {
+    pace: 'slow dissolves every 4-5 seconds, wide establishing shots, deliberate pacing, emotional beats',
+    tone: 'dramatic, emotional, inspirational, contemplative with moments of intensity',
+    audioStyle: 'measured delivery, rich voice, ambient soundscape, music-driven emotional arcs',
+    beatStructure: 'Mood (0-6s) -> Context (6-12s) -> Tension (12-18s) -> Climax (18-24s) -> Resolution (24-30s)',
+    visualRhythm: 'longer takes 4-6s, slow push/pull, golden hour lighting, intentional negative space'
+  },
+  'storytime': {
+    pace: 'natural rhythm, conversational edits, relatable timing, authenticity over polish',
+    tone: 'intimate, vulnerable, engaging, like a friend sharing a personal story',
+    audioStyle: 'conversational tone, natural pauses, authentic delivery, unfiltered reactions',
+    beatStructure: 'Setup (0-5s) -> Tension (5-12s) -> Pivot (12-18s) -> Lesson (18-25s) -> Takeaway (25-30s)',
+    visualRhythm: 'handheld intimacy, direct eye contact, B-roll cutaways for emphasis, warm imperfect lighting'
+  },
+  'green-screen': {
+    pace: 'dynamic zoom cuts, overlay graphics, meme integration, rapid subject changes',
+    tone: 'edgy, commentary-driven, opinionated, humorous with sharp takes',
+    audioStyle: 'direct address, comedic timing, zoomer cadence, exaggerated reactions',
+    beatStructure: 'Hot Take (0-4s) -> Context (4-10s) -> Example (10-18s) -> Callback (18-24s) -> Punchline (24-30s)',
+    visualRhythm: 'green screen with reactive backgrounds, zooms on emphasis, meme overlays, split screen reactions'
+  },
+  'pov': {
+    pace: 'immersive handheld, point-of-view framing, reactive cuts to POV, first-person urgency',
+    tone: 'first-person, experiential, raw, intimate as if the viewer is living the experience',
+    audioStyle: 'internal monologue, ASMR-leaning, intimate whisper, direct inner thoughts',
+    beatStructure: 'Immersion (0-5s) -> Discovery (5-12s) -> Reaction (12-18s) -> Reflection (18-25s) -> Close (25-30s)',
+    visualRhythm: 'continuous POV shots, natural head movement, hands visible in frame, real-environment lighting'
+  }
+};
+
+const SHOT_TYPES = [
+  'ECU (Extreme Close-Up)', 'CU (Close-Up)', 'MCU (Medium Close-Up)',
+  'MS (Medium Shot)', 'MLS (Medium Long Shot)', 'WS (Wide Shot)',
+  'EWS (Extreme Wide Shot)', 'POV (Point of View)', 'Over-the-Shoulder',
+  'Dutch Angle', 'Birds-Eye Top Down', 'Low Angle Hero Shot',
+  'Rack Focus Pull', 'Macro Detail Shot', 'Two-Shot'
+];
+
+const CAMERA_MOVEMENTS = [
+  'Static locked-off tripod', 'Slow push in (dolly)', 'Slow pull out (dolly zoom)',
+  'Gimbal glide left-to-right', 'Handheld subtle sway', 'Whip pan to subject',
+  'Tilt down revealing scene', 'Crane up establishing', 'Steadicam following subject',
+  'Slider lateral tracking', 'Zoom crash in (post)', 'Circle strafe around subject'
+];
+
+const TRANSITIONS = [
+  'Hard cut (no transition)', 'Match cut on action', 'J-cut audio leads video',
+  'L-cut video leads audio', 'Dissolve 0.5s', 'Whip pan blur transition',
+  'Zoom burst transition', 'Glitch displacement map', 'Light leak wipe',
+  'Spin transition 180 degree', 'Slide reveal left-to-right', 'Morph cut same subject'
+];
+
+const MUSIC_CUES = [
+  'Low 808 bass drone tension builder', 'Upbeat lo-fi groove 90 BPM',
+  'Cinematic orchestral swell strings brass', 'Phonk beat aggressive distorted bass',
+  'Ambient synth pad wide stereo slow modulation', 'Minimal trap hi-hats building energy',
+  'Deep house groove 120 BPM filtered intro', 'Acoustic guitar fingerpicking intimate',
+  'Retro synthwave arpeggiated leads gated reverb', 'Drill beat heavy 808s fast hats',
+  'Cinematic riser plus impact hit', 'Soft ambient drone evolving textures'
+];
+
+const DELIVERY_NOTES = [
+  'Whisper-close to mic ASMR intimacy then sudden energy spike',
+  'Conversational natural pace with intentional pauses after key words',
+  'Machine-gun delivery rapid-fire syllables no breaths between phrases',
+  'Slow measured cadence pause 1.5s after every period for gravity',
+  'Upbeat energetic smile in voice slight pitch variation for engagement',
+  'Serious authoritative tone drop pitch at end of sentences for finality',
+  'Curiosity-driven rise in pitch at end of sentences slight breathlessness',
+  'Deadpan delivery contrasting with chaotic visuals comedic irony',
+  'Emotional vulnerable crack in voice at the emotional peak',
+  'Fast-talking educator clear enunciation rhythmic phrasing',
+  'Aggressive confrontational almost shouting over the beat drop',
+  'Storyteller cadence varying pace character voices for different POVs'
+];
+
+const LIGHTING_NOTES = [
+  'Low-key single key source high contrast ratio', 'Soft diffused natural window light',
+  'Golden hour warm backlight with lens flare', 'RGB ambient screen glow only source',
+  'Three-point classic interview setup', 'Dramatic chiaroscuro deep shadows',
+  'Top-down soft diffusion even clean', 'Hard directional cross-light texture emphasis',
+  'Motivated practical lamp light warm intimate', 'Harsh fluorescent cold clinical unflattering'
+];
+
+const COLOR_NOTES = [
+  'Desaturated teal shadows warm golden highlights', 'Warm amber grade deep blue shadows',
+  'Clean slightly desaturated wealthy minimalist aesthetic', 'Neon cyan data points deep navy background',
+  'Warm filmic halation in highlights subtle orange teal', 'Monochrome blue with deep crushed blacks',
+  'Vibrant saturated game-ready with cinematic LUT', 'Neutral true-to-life accurate colour reproduction',
+  'Cool morning tones blue grey soft white pre-dawn', 'Deep warm tones amber gold brown cozy evening'
+];
+
+// ========================================================================
+// UI SELECTORS
+// ========================================================================
+
+function selectCategory(niche) {
+  state.params.niche = niche;
+  document.querySelectorAll('[data-cat]').forEach(el => el.classList.remove('active'));
+  document.querySelector('[data-cat="' + niche + '"]').classList.add('active');
+}
+
+function selectTone(genre) {
+  state.params.genre = genre;
+  document.querySelectorAll('[data-tone]').forEach(el => el.classList.remove('active'));
+  document.querySelector('[data-tone="' + genre + '"]').classList.add('active');
+}
+
+function selectDuration(dur) {
+  state.params.duration = dur;
+  document.querySelectorAll('[data-dur]').forEach(el => el.classList.remove('active'));
+  document.querySelector('[data-dur="' + dur + '"]').classList.add('active');
+}
+
+// ========================================================================
+// AI RESPONSE ENGINE
+// ========================================================================
+
+function generateMockResponse(params) {
+  const { niche, genre, duration, premise } = params;
+  const nicheData = AI_TEMPLATES[niche] || AI_TEMPLATES.finance;
+  const genreMod = GENRE_MODIFIERS[genre] || GENRE_MODIFIERS['hyper-cut'];
+  const numScenes = duration <= 15 ? 5 : duration <= 30 ? 9 : 17;
+  const secsPerScene = duration / numScenes;
+
+  const selectedHook = nicheData.hooks[Math.floor(Math.random() * nicheData.hooks.length)].replace('{premise}', premise || niche);
+  const hookScore = Math.floor(70 + Math.random() * 25);
+
+  const musicRecs = [
+    'Lo-fi hip hop (85 BPM) — warm vinyl texture, sampled piano',
+    'Phonk beat (140 BPM) — aggressive 808s, distorted bass, fast hats',
+    'Cinematic orchestral — strings building to crescendo with tympani',
+    'Deep house (120 BPM) — filtered intro, sidechained pads, driving bassline',
+    'Acoustic folk (90 BPM) — fingerpicked guitar, soft percussion, intimate',
+    'Retro synthwave — arpeggiated Juno leads, gated reverb snares, 128 BPM',
+    'Minimal ambient drone — evolving pad textures, no percussion, spacious',
+    'Upbeat indie pop (110 BPM) — bright guitars, driving rhythm, feel-good energy'
+  ];
+
+  const hashtags = [
+    '#' + (niche === 'finance' ? 'personalfinance' : niche === 'tech' ? 'aitools' : niche === 'fitness' ? 'fitness' : niche === 'd2c' ? 'productreview' : niche === 'gaming' ? 'gaming' : 'selfimprovement'),
+    '#' + (niche === 'finance' ? 'wealthbuilding' : niche === 'tech' ? 'productivityhacks' : niche === 'fitness' ? 'workoutmotivation' : niche === 'd2c' ? 'amazonfinds' : niche === 'gaming' ? 'gamingtips' : 'mindfulness'),
+    '#' + (niche === 'finance' ? 'moneytips' : niche === 'tech' ? 'futureofwork' : niche === 'fitness' ? 'transformation' : niche === 'd2c' ? 'dupealert' : niche === 'gaming' ? 'proplayer' : 'morningroutine'),
+    '#viralvideo', '#contentcreator', '#shortformcontent', '#scriptwriting'
+  ];
+
+  const chatText = '**' + genreMod.tone + '** Script ready — **' + niche + '** (' + duration + 's | ' + genre + ').\n\n' +
+    '**Strategy Review**\n' +
+    'Your premise: "' + (premise || '(Generic ' + niche + ' concept)') + '"\n' +
+    'Optimized hook: "' + selectedHook.substring(0, 80) + '..."\n' +
+    'Hook Score: **' + hookScore + '%** (Target: 70%+)\n' +
+    'Pattern-interrupt applied. Corporate intros removed. Peak retention in first 3 seconds.\n\n' +
+    '**Retention Architecture**\n' +
+    'Scenes: **' + numScenes + '** scenes ~' + Math.round(secsPerScene) + 's each\n' +
+    'Beat structure: ' + genreMod.beatStructure + '\n' +
+    (numScenes >= 9 ? 'Mid-roll twist at ~40% mark — defends against 70% viewer drop-off.\n' : '') +
+    'Pacing: ' + genreMod.pace + '\n\n' +
+    '**Production Notes**\n' +
+    'Audio style: ' + genreMod.audioStyle + '\n' +
+    'Visual rhythm: ' + genreMod.visualRhythm + '\n' +
+    'Suggested music: ' + musicRecs[Math.floor(Math.random() * musicRecs.length)] + '\n\n' +
+    '**Suggested Hashtags**\n' +
+    hashtags.slice(0, 4).join(' ') + '\n\n' +
+    '**Below**: Editable scene cards — all with production notes. Click any scene to see matching assets and A/B hook variants.';
+
+  const scenes = [];
+  for (let i = 0; i < numScenes; i++) {
+    const startSec = Math.round(i * secsPerScene);
+    const endSec = Math.round((i + 1) * secsPerScene);
+    const timestamp = formatTime(startSec) + '-' + formatTime(endSec);
+    const visualIndex = i % nicheData.visualScenes.length;
+    const audioIndex = i % nicheData.audioScenes.length;
+    let visual = nicheData.visualScenes[visualIndex].replace(/{premise}/g, premise || niche);
+    let audio = nicheData.audioScenes[audioIndex].replace(/{premise}/g, premise || niche);
+
+    const enrichmentIndex = i % 5;
+    visual += ' [ENRICHMENT: ' + SHOT_TYPES[i % SHOT_TYPES.length] + ' | ' + CAMERA_MOVEMENTS[i % CAMERA_MOVEMENTS.length] + ' | ' + LIGHTING_NOTES[i % LIGHTING_NOTES.length] + ' | ' + COLOR_NOTES[i % COLOR_NOTES.length] + ' | Transition: ' + TRANSITIONS[i % TRANSITIONS.length] + ']';
+    audio += ' [ENRICHMENT: Music — ' + MUSIC_CUES[i % MUSIC_CUES.length] + ' | Delivery — ' + DELIVERY_NOTES[i % DELIVERY_NOTES.length] + ']';
+
+    const genreAdditions = {
+      'hyper-cut': ' [HYPER-CUT: rapid-fire edit, 3 visual cuts in this scene, text overlay slam]',
+      'cinematic': ' [CINEMATIC: slow push zoom, ambient audio bed, 24fps, anamorphic aspect ratio]',
+      'storytime': ' [STORYTIME: direct eye contact, conversational tone, natural hand gestures, relatable framing]',
+      'green-screen': ' [GREEN SCREEN: reactive background video, meme overlay at key word, zoom on punchline]',
+      'pov': ' [POV: immersive first-person, natural head movement, hands visible in scene, real ambient audio]'
+    };
+    if (genreAdditions[genre]) {
+      if (i === 0) visual += genreAdditions[genre];
+      if (i === Math.floor(numScenes / 2)) audio += genreAdditions[genre].replace('CINEMATIC:', 'MID-ROLL TWIST:');
+    }
+
+    const tagPool = [
+      ['stock-footage', 'text-overlay', 'motion-graphics'],
+      ['b-roll', 'close-up', 'slow-motion'],
+      ['screen-recording', 'ui-mockup', 'transition-effect'],
+      ['product-shot', 'flat-lay', 'lifestyle'],
+      ['reaction', 'split-screen', 'comparison'],
+      ['aerial', 'time-lapse', 'cinematic-shot'],
+      ['talking-head', 'voiceover', 'captions'],
+      ['animation', 'infographic', 'data-visualization']
+    ];
+    const tags = tagPool[i % tagPool.length].concat([niche + '-' + genre]);
+
+    scenes.push({
+      id: 'scene-' + (state.sceneCounter++),
+      timestamp: timestamp,
+      visual: visual,
+      audio: audio,
+      tags: tags,
+      startSec: startSec,
+      endSec: endSec,
+      shotType: SHOT_TYPES[i % SHOT_TYPES.length],
+      cameraMovement: CAMERA_MOVEMENTS[i % CAMERA_MOVEMENTS.length],
+      transition: TRANSITIONS[i % TRANSITIONS.length],
+      musicCue: MUSIC_CUES[i % MUSIC_CUES.length],
+      deliveryNote: DELIVERY_NOTES[i % DELIVERY_NOTES.length]
+    });
+  }
+  return { chatText: chatText, scenes: scenes };
+}
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+// ========================================================================
+// RENDER FUNCTIONS
+// ========================================================================
+
+function renderMarkdown(text) {
+  return text.split('\n').filter(Boolean).map(function(line) {
+    if (line.startsWith('**') && line.endsWith('**')) {
+      return '<p class="font-semibold text-zinc-100 mt-3 mb-1.5">' + line.replace(/\*\*(.*?)\*\*/g, '<span class="text-violet-300">$1</span>') + '</p>';
+    }
+    if (line.match(/^\d+\.\s/)) {
+      return '<p class="flex gap-2 text-zinc-300 ml-2"><span class="text-violet-400 shrink-0">•</span><span>' + line.replace(/^\d+\.\s*/, '') + '</span></p>';
+    }
+    if (line.startsWith('- ')) {
+      return '<p class="flex gap-2 text-zinc-300 ml-2"><span class="text-emerald-400 shrink-0">–</span><span>' + line.slice(2) + '</span></p>';
+    }
+    return '<p class="mb-0.5">' + line.replace(/\*\*(.*?)\*\*/g, '<strong class="text-zinc-100">$1</strong>') + '</p>';
+  }).join('');
+}
+
+function renderScenes() {
+  const container = document.getElementById('sceneContainer');
+  const sceneCount = document.getElementById('sceneCount');
+  if (!state.scenes.length) {
+    container.innerHTML = '';
+    sceneCount.textContent = '0 scenes';
+    return;
+  }
+  sceneCount.textContent = state.scenes.length + ' scenes ' + state.params.duration + 's';
+
+  container.innerHTML = state.scenes.map(function(scene) {
+    var isActive = state.activeSceneId === scene.id;
+    var sceneNum = state.scenes.indexOf(scene) + 1;
+    var durationStr = (scene.endSec - scene.startSec) + 's';
+
+    var badges = '';
+    if (scene.shotType) badges += '<span class="badge-production" style="background:rgba(6,182,212,0.1);color:#22d3ee;border-color:rgba(6,182,212,0.2)"><i data-lucide="camera" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.shotType) + '</span> ';
+    if (scene.cameraMovement) badges += '<span class="badge-production" style="background:rgba(245,158,11,0.1);color:#fbbf24;border-color:rgba(245,158,11,0.2)"><i data-lucide="move" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.cameraMovement) + '</span> ';
+    if (scene.transition) badges += '<span class="badge-production" style="background:rgba(244,63,94,0.1);color:#fb7185;border-color:rgba(244,63,94,0.2)"><i data-lucide="arrow-right-left" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.transition) + '</span> ';
+    if (scene.musicCue) badges += '<span class="badge-production" style="background:rgba(124,58,237,0.1);color:#a78bfa;border-color:rgba(124,58,237,0.2)"><i data-lucide="music" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.musicCue.substring(0, 40)) + '</span> ';
+    if (scene.deliveryNote) badges += '<span class="badge-production" style="background:rgba(16,185,129,0.1);color:#34d399;border-color:rgba(16,185,129,0.2)"><i data-lucide="mic" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.deliveryNote.substring(0, 40)) + '</span> ';
+
+    return '<div id="' + scene.id + '" class="scene-card glass rounded-xl p-4 cursor-pointer transition-all duration-200 ' + (isActive ? 'scene-active' : 'hover:border-zinc-700/60') + '" onclick="setActiveScene(\'' + scene.id + '\')">' +
+      '<div class="flex items-center justify-between mb-2">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="text-[10px] font-mono font-semibold bg-violet-600/15 text-violet-400 px-2 py-0.5 rounded-md border border-violet-600/20">' + scene.timestamp + '</span>' +
+          '<span class="text-[10px] text-zinc-500">Scene ' + sceneNum + '</span>' +
+          '<span class="text-[10px] text-zinc-600 bg-zinc-800/60 px-1.5 py-0.5 rounded">' + durationStr + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="flex flex-wrap gap-1.5 mb-3">' + badges + '</div>' +
+      '<div class="space-y-2.5">' +
+        '<div>' +
+          '<label class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i data-lucide="eye" class="w-3 h-3"></i> Visual Direction</label>' +
+          '<textarea rows="3" class="w-full bg-zinc-800/40 border border-zinc-700/40 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-300 leading-relaxed resize-none transition-all" onfocus="setActiveScene(\'' + scene.id + '\')" oninput="updateSceneField(\'' + scene.id + '\', \'visual\', this.value)">' + escapeHtml(scene.visual) + '</textarea>' +
+        '</div>' +
+        '<div>' +
+          '<label class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i data-lucide="mic" class="w-3 h-3"></i> Audio / Dialogue</label>' +
+          '<textarea rows="3" class="w-full bg-zinc-800/40 border border-zinc-700/40 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-300 leading-relaxed resize-none transition-all" onfocus="setActiveScene(\'' + scene.id + '\')" oninput="updateSceneField(\'' + scene.id + '\', \'audio\', this.value)">' + escapeHtml(scene.audio) + '</textarea>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-1.5 mt-1">' +
+          scene.tags.map(function(tag, ti) {
+            var tagColors = ['', 'emerald', 'cyan', 'amber', 'rose'];
+            var colorClass = tagColors[ti % tagColors.length] ? 'tag-pill-' + tagColors[ti % tagColors.length] : '';
+            return '<span class="tag-pill ' + colorClass + '">' + tag + '</span>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  lucide.createIcons();
+}
+
+// ========================================================================
+// EVENT HANDLERS
+// ========================================================================
+
+function generateScript() {
+  if (state.isGenerating) return;
+
+  var premise = document.getElementById('promptInput').value.trim();
+  if (!premise) {
+    document.getElementById('promptInput').focus();
+    return;
+  }
+
+  state.params.premise = premise;
+
+  state.isGenerating = true;
+  var btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Writing Script...</span>';
+  lucide.createIcons();
+
+  setTimeout(function() {
+    var response = generateMockResponse(state.params);
+
+    // Update chat summary
+    var summary = document.getElementById('chatSummary');
+    summary.innerHTML = renderMarkdown(response.chatText);
+
+    // Replace scenes
+    state.sceneCounter = 0;
+    state.scenes = response.scenes;
+    if (state.scenes.length > 0) {
+      state.activeSceneId = state.scenes[0].id;
+    }
+
+    renderScenes();
+    renderABHooks();
+
+    // Show results section
+    document.getElementById('resultsSection').classList.remove('hidden');
+    setTimeout(function() {
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+
+    state.isGenerating = false;
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="wand-2" class="w-4 h-4"></i><span>Generate Script</span>';
+    lucide.createIcons();
+  }, 1800);
+}
+
+function renderABHooks() {
+  var container = document.getElementById('abHookContainer');
+  var nicheData = AI_TEMPLATES[state.params.niche] || AI_TEMPLATES.finance;
+  var hooks = nicheData.hooks;
+  var abHooks = [];
+  var usedIndices = {};
+  for (var hi = 0; hi < 5; hi++) {
+    var idx;
+    do { idx = Math.floor(Math.random() * hooks.length); } while (usedIndices[idx]);
+    usedIndices[idx] = true;
+    abHooks.push(hooks[idx].replace('{premise}', state.params.premise || state.params.niche));
+  }
+
+  var variants = ['A', 'B', 'C', 'D', 'E'];
+  var scores = [92, 87, 78, 73, 68];
+  var colors = ['#7c3aed', '#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd'];
+  container.innerHTML = abHooks.map(function(hook, i) {
+    return '<div class="hook-card bg-zinc-800/30 rounded-lg px-3 py-2.5 hover:bg-zinc-800/50 transition-all" style="border-left-color:' + colors[i] + '"><div class="flex items-center gap-2 mb-1"><span class="text-[10px] font-bold" style="color:' + colors[i] + '">Variant ' + variants[i] + '</span><span class="text-[9px] ml-auto text-zinc-500">Predicted retention: ' + scores[i] + '%</span></div><div class="mt-1"><div class="analytics-bar"><div class="analytics-bar-fill" style="width:' + scores[i] + '%"></div></div></div><p class="text-[11px] text-zinc-400 leading-relaxed mt-1.5">' + escapeHtml(hook) + '</p></div>';
+  }).join('');
+}
+
+function setActiveScene(sceneId) {
+  state.activeSceneId = sceneId;
+  renderScenes();
+}
+
+function updateSceneField(sceneId, field, value) {
+  var scene = state.scenes.find(function(s) { return s.id === sceneId; });
+  if (scene) scene[field] = value;
+}
+
+function toggleWaveform() {
+  state.waveformPlaying = !state.waveformPlaying;
+  var waveform = document.getElementById('waveform');
+  var icon = document.getElementById('waveformIcon');
+  var container = document.getElementById('miniWaveform');
+
+  if (state.waveformPlaying) {
+    container.style.display = 'block';
+    waveform.classList.remove('waveform-paused');
+    waveform.classList.add('waveform-playing');
+    icon.setAttribute('data-lucide', 'pause');
+  } else {
+    waveform.classList.remove('waveform-playing');
+    waveform.classList.add('waveform-paused');
+    icon.setAttribute('data-lucide', 'play');
+    container.style.display = 'none';
+  }
+  lucide.createIcons();
+}
+
+function downloadScript() {
+  if (!state.scenes.length) {
+    alert('Generate a script first before exporting.');
+    return;
+  }
+  var lines = [
+    'AI-GENERATED SCRIPT',
+    '─────────────────────────────',
+    'Niche: ' + state.params.niche,
+    'Genre: ' + state.params.genre,
+    'Duration: ' + state.params.duration + 's',
+    'Premise: ' + (state.params.premise || '(not specified)'),
+    'Generated: ' + new Date().toLocaleString(),
+    '─────────────────────────────',
+    ''
+  ];
+  state.scenes.forEach(function(s, i) {
+    lines.push('SCENE ' + (i + 1) + ' [' + s.timestamp + ']');
+    lines.push('Visual: ' + s.visual);
+    lines.push('Audio: ' + s.audio);
+    lines.push('Tags: ' + s.tags.join(', '));
+    lines.push('─────────────────────────────');
+  });
+  var blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'script-' + state.params.niche + '-' + state.params.duration + 's.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ========================================================================
+// INITIALIZATION
+// ========================================================================
+
+document.addEventListener('DOMContentLoaded', function() {
+  lucide.createIcons();
+
+  // Intro animation -> show main UI
+  setTimeout(function() {
+    document.getElementById('introScreen').style.display = 'none';
+    document.getElementById('mainUI').style.display = 'block';
+    lucide.createIcons();
+  }, 2700);
+});
+</script>
+</body>
+</html>

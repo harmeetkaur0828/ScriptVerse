@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Scriptwriter Workspace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #09090b;
+      color: #fafafa;
+      height: 100vh;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+    .glass {
+      background: rgba(24, 24, 27, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(39, 39, 42, 0.5);
+    }
+    .glass-light {
+      background: rgba(39, 39, 42, 0.3);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .scene-active {
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 0 1px #7c3aed, 0 0 20px rgba(124, 58, 237, 0.15);
+    }
+    .typing-dots::after {
+      content: '';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+      100% { content: ''; }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+    .waveform-bar {
+      animation: wave 1.2s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .waveform-bar:nth-child(1) { animation-delay: 0s; height: 30%; }
+    .waveform-bar:nth-child(2) { animation-delay: 0.1s; height: 55%; }
+    .waveform-bar:nth-child(3) { animation-delay: 0.15s; height: 40%; }
+    .waveform-bar:nth-child(4) { animation-delay: 0.05s; height: 65%; }
+    .waveform-bar:nth-child(5) { animation-delay: 0.2s; height: 35%; }
+    .waveform-bar:nth-child(6) { animation-delay: 0.12s; height: 70%; }
+    .waveform-bar:nth-child(7) { animation-delay: 0.08s; height: 45%; }
+    .waveform-bar:nth-child(8) { animation-delay: 0.18s; height: 60%; }
+    .waveform-bar:nth-child(9) { animation-delay: 0.06s; height: 50%; }
+    .waveform-bar:nth-child(10) { animation-delay: 0.14s; height: 38%; }
+    .waveform-bar:nth-child(11) { animation-delay: 0.1s; height: 58%; }
+    .waveform-bar:nth-child(12) { animation-delay: 0.16s; height: 42%; }
+    .waveform-bar:nth-child(13) { animation-delay: 0.04s; height: 68%; }
+    .waveform-bar:nth-child(14) { animation-delay: 0.11s; height: 32%; }
+    .waveform-bar:nth-child(15) { animation-delay: 0.07s; height: 52%; }
+    .waveform-bar:nth-child(16) { animation-delay: 0.13s; height: 48%; }
+    .waveform-bar:nth-child(17) { animation-delay: 0.09s; height: 62%; }
+    .waveform-bar:nth-child(18) { animation-delay: 0.17s; height: 36%; }
+    .waveform-bar:nth-child(19) { animation-delay: 0.03s; height: 56%; }
+    .waveform-bar:nth-child(20) { animation-delay: 0.19s; height: 44%; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+    .waveform-playing .waveform-bar { animation-play-state: running; }
+    .waveform-paused .waveform-bar { animation-play-state: paused; }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(124, 58, 237, 0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(124, 58, 237, 0.2);
+    }
+    .tag-pill-emerald {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.2);
+    }
+    .tag-pill-cyan {
+      background: rgba(6, 182, 212, 0.12);
+      color: #22d3ee;
+      border-color: rgba(6, 182, 212, 0.2);
+    }
+    .tag-pill-amber {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.2);
+    }
+    .tag-pill-rose {
+      background: rgba(244, 63, 94, 0.12);
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.2);
+    }
+
+    .chat-bubble-user {
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      color: #fafafa;
+      border-radius: 16px 16px 4px 16px;
+    }
+    .chat-bubble-ai {
+      background: rgba(39, 39, 42, 0.6);
+      border: 1px solid rgba(63, 63, 70, 0.4);
+      border-radius: 16px 16px 16px 4px;
+    }
+    .premise-input:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2); }
+    .param-select:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2); }
+    .duration-pill {
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .duration-pill.active {
+      background: #7c3aed;
+      color: #fafafa;
+      border-color: #7c3aed;
+    }
+    .scene-card textarea {
+      transition: border-color 0.2s;
+    }
+    .scene-card textarea:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.2);
+      outline: none;
+    }
+    .asset-thumb {
+      aspect-ratio: 16/9;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .asset-thumb:hover {
+      transform: scale(1.03);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+        .download-btn {
+      transition: all 0.2s;
+    }
+    .download-btn:hover {
+      background: #7c3aed;
+      border-color: #7c3aed;
+    }
+    .generate-btn {
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      transition: all 0.2s;
+    }
+    .generate-btn:hover {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
+    }
+    .generate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .hook-card {
+      border-left: 3px solid #7c3aed;
+      transition: all 0.2s;
+    }
+    .hook-card:hover {
+      background: rgba(124, 58, 237, 0.05);
+    }
+  </style>
+</head>
+<body>
+
+<div id="app" class="h-screen flex flex-col">
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-5 py-3 border-b border-zinc-800/60 bg-zinc-950/90 backdrop-blur-md z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center">
+        <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+      </div>
+      <span class="font-semibold text-sm text-zinc-100 tracking-tight">AI Scriptwriter</span>
+      <span class="hidden sm:inline text-[11px] text-zinc-500 bg-zinc-800/60 px-2 py-0.5 rounded-full">Workspace v1.0</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2 text-[11px] text-zinc-500">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        AI Engine Online
+      </div>
+      <div class="relative" id="downloadDropdown">
+        <button onclick="toggleDownloadMenu()" class="download-btn flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-zinc-300 bg-zinc-800/60 border border-zinc-700/60 rounded-lg hover:text-white transition-all">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Export Script
+          <i data-lucide="chevron-down" class="w-3 h-3"></i>
+        </button>
+        <div id="downloadMenu" class="hidden absolute right-0 top-full mt-1 w-44 rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl overflow-hidden z-30">
+          <button onclick="downloadScript('json')" class="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all">
+            <i data-lucide="file-json" class="w-3.5 h-3.5 text-violet-400"></i>
+            Structured JSON
+          </button>
+          <button onclick="downloadScript('txt')" class="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Plain Text Script
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN THREE-PANEL LAYOUT -->
+  <main class="flex flex-1 overflow-hidden">
+
+    <!-- ==================== LEFT PANEL ==================== -->
+    <aside id="leftPanel" class="w-full lg:w-[340px] xl:w-[380px] shrink-0 flex flex-col border-r border-zinc-800/60 bg-zinc-950/50 overflow-hidden">
+      
+      <!-- Parameters Section -->
+      <div class="p-4 border-b border-zinc-800/40 space-y-3 shrink-0">
+        <div class="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          स्क्रिप्ट पैरामीटर्स
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500 mb-1">Niche</label>
+            <select id="nicheSelect" class="param-select w-full bg-zinc-800/60 border border-zinc-700/60 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200">
+              <option value="finance">Finance</option>
+              <option value="tech">Tech & AI</option>
+              <option value="fitness">Fitness & Health</option>
+              <option value="d2c">D2C Brand</option>
+              <option value="gaming">Gaming</option>
+              <option value="lifestyle">Lifestyle</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500 mb-1">Genre/Tone</label>
+            <select id="genreSelect" class="param-select w-full bg-zinc-800/60 border border-zinc-700/60 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200">
+              <option value="hyper-cut">Hyper-cut</option>
+              <option value="cinematic">Cinematic</option>
+              <option value="storytime">Storytime</option>
+              <option value="green-screen">Green Screen</option>
+              <option value="pov">POV</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500 mb-1.5">Duration</label>
+          <div class="flex gap-1.5">
+            <button onclick="setDuration(15)" class="duration-pill flex-1 text-center text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-700/60 bg-zinc-800/40 text-zinc-400" data-dur="15">15s</button>
+            <button onclick="setDuration(30)" class="duration-pill flex-1 text-center text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-700/60 bg-zinc-800/40 text-zinc-400 active" data-dur="30">30s</button>
+            <button onclick="setDuration(60)" class="duration-pill flex-1 text-center text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-700/60 bg-zinc-800/40 text-zinc-400" data-dur="60">60s</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500 mb-1">Core Premise</label>
+          <input id="premiseInput" type="text" placeholder="e.g., I built a $10k/mo side hustle with AI..." class="premise-input w-full bg-zinc-800/60 border border-zinc-700/60 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-600" />
+        </div>
+      </div>
+
+      <!-- Chat Messages -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div class="chat-bubble-ai p-3.5">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full bg-violet-600/20 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-3 h-3 text-violet-400"></i>
+            </div>
+            <span class="text-[11px] font-semibold text-violet-400">AI Scriptwriter</span>
+          </div>
+          <p class="text-xs text-zinc-300 leading-relaxed">स्टूडियो में आपका स्वागत है। अपना विषय, शैली और अवधि चुनें, फिर अपना वीडियो आइडिया लिखें। मैं एक रिटेंशन-ऑप्टिमाइज़्ड स्क्रिप्ट जनरेट करूँगा जिसमें सीन-बाय-सीन ब्रेकडाउन होगा।</p>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <span class="text-[10px] text-zinc-500 bg-zinc-800/60 px-2 py-0.5 rounded-full">Try: "Explain crypto in 30 seconds"</span>
+            <span class="text-[10px] text-zinc-500 bg-zinc-800/60 px-2 py-0.5 rounded-full">"Review this product"</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Input Bar -->
+      <div class="shrink-0 p-4 pt-2 border-t border-zinc-800/40">
+        <div class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="Describe your video idea..." class="premise-input flex-1 bg-zinc-800/60 border border-zinc-700/60 rounded-lg px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600" onkeydown="if(event.key==='Enter') generateScript()" />
+          <button id="generateBtn" onclick="generateScript()" class="generate-btn flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Generate</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== CENTER PANEL ==================== -->
+    <section id="centerPanel" class="hidden lg:flex flex-1 flex-col bg-zinc-950/30 overflow-hidden">
+      
+      <!-- Center Header -->
+      <div class="flex items-center justify-between px-5 py-3 border-b border-zinc-800/40 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="scroll-text" class="w-4 h-4 text-zinc-400"></i>
+          <span class="text-sm font-semibold text-zinc-200">जनरेटेड स्क्रिप्ट</span>
+          <span id="sceneCount" class="text-[11px] text-zinc-600 bg-zinc-800/60 px-2 py-0.5 rounded-full">अभी कोई सीन नहीं</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSceneView()" class="text-[11px] text-zinc-500 hover:text-zinc-300 transition-all flex items-center gap-1.5 px-2 py-1 rounded-lg border border-zinc-800/60">
+            <i data-lucide="layout-list" class="w-3 h-3"></i>
+            <span class="hidden sm:inline">List</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scene Cards Container -->
+      <div id="sceneContainer" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div class="flex flex-col items-center justify-center h-full text-center px-8">
+          <div class="w-14 h-14 rounded-2xl bg-zinc-800/60 flex items-center justify-center mb-4">
+            <i data-lucide="film" class="w-6 h-6 text-zinc-600"></i>
+          </div>
+          <p class="text-sm font-medium text-zinc-400 mb-1">अभी तक कोई स्क्रिप्ट नहीं बनी</p>
+          <p class="text-xs text-zinc-600 max-w-sm">Configure your parameters in the left panel and click "Generate" to create your retention-optimized short-form video script.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT PANEL ==================== -->
+    <aside id="rightPanel" class="hidden xl:flex w-80 shrink-0 flex-col border-l border-zinc-800/60 bg-zinc-950/40 overflow-hidden">
+      
+      <!-- Right Panel Header -->
+      <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800/40 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="panel-right" class="w-4 h-4 text-zinc-400"></i>
+          <span class="text-xs font-semibold text-zinc-300">प्रोडक्शन ब्रिज</span>
+        </div>
+        <span id="activeSceneBadge" class="text-[10px] text-zinc-600 bg-zinc-800/60 px-2 py-0.5 rounded-full">No scene selected</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- Mock एसेट सुझाव -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="image" class="w-3 h-3"></i>
+              एसेट सुझाव
+            </h3>
+            <span class="text-[10px] text-zinc-600">Mock Stock</span>
+          </div>
+          <div id="assetGrid" class="grid grid-cols-2 gap-2">
+            <div class="asset-thumb bg-zinc-800/60 flex flex-col items-center justify-center text-zinc-600">
+              <i data-lucide="video" class="w-5 h-5 mb-1"></i>
+              <span class="text-[10px]">No assets</span>
+            </div>
+            <div class="asset-thumb bg-zinc-800/60 flex flex-col items-center justify-center text-zinc-600">
+              <i data-lucide="video" class="w-5 h-5 mb-1"></i>
+              <span class="text-[10px]">No assets</span>
+            </div>
+          </div>
+          <div id="assetTags" class="flex flex-wrap gap-1.5 mt-2">
+            <span class="text-[10px] text-zinc-600">Select a scene to see assets</span>
+          </div>
+        </div>
+
+        <!-- AI वॉइसओवर प्रीव्यू -->
+        <div>
+          <h3 class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
+            <i data-lucide="headphones" class="w-3 h-3"></i>
+            AI वॉइसओवर प्रीव्यू
+          </h3>
+          <div class="glass rounded-xl p-3.5">
+            <div id="waveform" class="waveform-paused flex items-end gap-[2px] h-12 mb-3">
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+              <div class="waveform-bar w-[5px] bg-violet-500/70 rounded-full"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <button onclick="toggleWaveform()" id="waveformToggle" class="w-7 h-7 rounded-full bg-violet-600/20 flex items-center justify-center hover:bg-violet-600/30 transition-all">
+                  <i data-lucide="play" class="w-3.5 h-3.5 text-violet-400" id="waveformIcon"></i>
+                </button>
+                <span class="text-[10px] text-zinc-500 font-mono">0:00 / 0:12</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="mic" class="w-3 h-3 text-zinc-600"></i>
+                <span class="text-[10px] text-zinc-600">Voice 1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- A/B हुक टेस्टिंग -->
+        <div>
+          <h3 class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
+            <i data-lucide="flask-conical" class="w-3 h-3"></i>
+            A/B हुक टेस्टिंग
+          </h3>
+          <div id="abHookContainer" class="space-y-2">
+            <div class="hook-card bg-zinc-800/30 rounded-lg px-3 py-2.5">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] font-bold text-violet-400">Variant A</span>
+                <span class="text-[9px] text-zinc-600 bg-zinc-800/80 px-1.5 py-0.5 rounded">0:00–0:04</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">Generate a script to see A/B hook variants.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+</div>
+
+<script>
+// ========================================================================
+// STATE
+// ========================================================================
+const state = {
+  params: {
+    niche: 'finance',
+    genre: 'hyper-cut',
+    duration: 30,
+    premise: ''
+  },
+  messages: [],
+  scenes: [],
+  activeSceneId: null,
+  isGenerating: false,
+  waveformPlaying: false,
+  sceneCounter: 0
+};
+
+// ========================================================================
+// AI TEMPLATES
+// ========================================================================
+
+
+const AI_TEMPLATES = {
+  finance: {
+    hooks: [
+      "यह {premise} का तरीका 99% लोगों को गरीबी के चक्कर में फँसाए रखता है — और सबसे बुरी बात? इससे बाहर निकलने का दरवाज़ा हमेशा उनके सामने था। यहाँ देखिए असली तरीका।",
+      "{premise} को नज़रअंदाज़ करना बंद करें — यहाँ बताया गया है कि अमीर लोग कैसे पैसा बनाते हैं जबकि बाकी सब पीछे रह जाते हैं। वह चाल जो वो नहीं चाहते कि आप जानें।",
+      "मैंने 30 दिनों तक {premise} के उस तरीके को टेस्ट किया जिसे हर गुरु बताता है — जो सामने आया वह इतना असहज था कि मुझे शेयर करने में झिझक हुई। पूरी कहानी यहाँ।",
+      "एक {premise} लूफ़होल है जिसका इस्तेमाल वॉल स्ट्रीट और आईआरएस दशकों से कर रहे हैं। यह अवैध नहीं है। यह मुश्किल नहीं है। और आप रोज़ इसके पास से गुज़रते हैं।",
+      "मैंने 90 दिनों तक हर {premise} स्ट्रैटेजी को टेस्ट किया — नंबर 1 विजेता ने बाकी सबको 4 गुना पीछे छोड़ दिया। यहाँ देखिए पूरा ब्रेकडाउन।",
+      "22 साल की उम्र में मैंने {premise} का वह कदम उठाया जिसे मेरे दोस्तों ने लापरवाह बताया — आज वही मेरी पैसिव इनकम की वजह है। यहाँ देखिए मैंने क्या किया।",
+      "आप शायद अभी {premise} की वह गलती कर रहे हैं जिसका एहसास आपको नहीं है — एक ऐसा लीकेज जो आपको 50,000 रुपये से अधिक का नुकसान कर रहा है। इसे तुरंत ठीक करें।",
+      "क्या हो अगर मैं कहूँ कि {premise} अगले 5 सालों का सबसे बड़ा धन अवसर है — और ज़्यादातर लोग इसे स्क्रॉल करके नज़रअंदाज़ कर देंगे? यह आप पर लागू होता है।",
+      "सबसे अमीर लोगों की एक {premise} आदत है जो बोरिंग लगती है लेकिन जीवन बदलने वाली कंपाउंडिंग करती है। यहाँ देखिए यह कैसे काम करता है और ज़्यादातर लोग इसे उल्टा क्यों करते हैं।",
+      "पिछले 50 सालों के हर आर्थिक संकट ने एक ही {premise} पैटर्न फ़ॉलो किया है। यहाँ देखिए चार्ट क्या कह रहे हैं — और वह एक कदम जो आपकी पूंजी की रक्षा करेगा।"
+    ],
+    visualScenes: [
+      "[SHOT: ECU macro -> WIDE reveal] शेयर बाज़ार के लाल नंबरों का एक्सट्रीम क्लोज़-अप — स्क्रीन पर पसीने की बूँदें। कैमरा धीरे-धीरे अंदर आता है जब तक नंबर धुंधले न हो जाएँ। [TRANSITION: Glitch-displacement] एक मंद रोशनी वाले कमरे में कट — एक टेबल लैंप की रोशनी में बिखरे हुए कागज़ात। [CAMERA: Gimbal push 0:00-0:04] [COLOR: Desaturated teal shadows with warm golden highlights]",
+      "[SHOT: Split screen comparison] बाएँ: एक तनावग्रस्त व्यक्ति बिलों से घिरा हुआ — फ्लोरोसेंट रोशनी। दाएँ: कोई शांति से कॉफ़ी शॉप में पोर्टफोलियो रिव्यू कर रहा है — धूप और मुस्कान। [LIGHTING: Cold clinical left vs warm natural right] [TRANSITION: Whip pan between frames]",
+      "[SHOT: Cinematic drone establishing] गोल्डन आवर में शहर का ड्रोन शॉट — काँच की इमारतों पर एम्बर रोशनी। एक खिड़की में ज़ूम — एकदम मिनिमलिस्ट अपार्टमेंट। [CAMERA: Drone to dolly push] [COLOR: Warm amber with deep blue shadows]",
+      "[SHOT: ECU of hands counting cash] हाथों का क्लोज़-अप — $100 के नोट गिनते हुए, धीरे-धीरे। हर नोट की आवाज़। [CAMERA: Handheld for intimacy] [LIGHTING: Warm pool on hands, deep shadows around] [TRANSITION: Quick whip to bank vault door slamming]",
+      "[SHOT: Low angle tracking] गोल्डन आवर में फाइनेंशियल डिस्ट्रिक्ट से गुज़रता व्यक्ति — स्लो-मोशन 60fps। टाई हवा में लहरा रही है। [CAMERA: Gimbal tracking backwards] [COLOR: Desaturated midtones, boosted oranges]",
+      "[SHOT: POV smartphone banking app] फ़र्स्ट-पर्सन POV — बैंकिंग ऐप में बैलेंस नंबर ऊपर जाता है। [TRANSITION: Pull back reveal] एक मिनिमलिस्ट डेस्क सेटअप — MacBook, पौधा, कॉफ़ी मग। [LIGHTING: Natural window light with monitor glow]",
+      "[SHOT: Macro graph animation] डार्क बैकग्राउंड पर एनिमेटेड ग्राफ़ — लाइन गिरती है फिर 45 डिग्री पर चढ़ती है। [TRANSITION: Morph into 3D bar chart] पार्टिकल्स ऊपर उड़ते हैं। [COLOR: Electric blue and neon green on black]",
+      "[SHOT: Dutch angle multi-monitor] डच एंगल पर एक ट्रेडर — कई मॉनिटरों के बीच, नीली स्क्रीन लाइट। [CAMERA: Handheld for unease] [LIGHTING: Only monitor light] [TRANSITION: Zoom into eye reflecting candlestick charts]",
+      "[SHOT: Whip pan across cluttered desk] एक अव्यवस्थित डेस्क पर व्हिप पैन — अख़बार, कैलकुलेटर, खाने के डिब्बे। एक नंबर पर रुकता है जो कई बार घेरा गया है। [CAMERA: Whip pan then static push]",
+      "[SHOT: Birds-eye flat lay] ऊपर से व्यवस्थित डेस्क — MacBook, नोटबुक में बजट, डेबिट कार्ड, एक सिक्का। [CAMERA: Crane down] [LIGHTING: Soft overhead diffusion] [COLOR: Clean bright aspirational]"
+    ],
+    audioScenes: [
+      "[SFX: Deep sub-bass heartbeat 60 BPM] [MUSIC: Filtered synth pad opening] [DELIVERY: फुसफुसाहट में शुरू फिर अचानक ऊर्जा] यहाँ {premise} के बारे में वो सच्चाई है जो इंस्टाग्राम पर कोई नहीं बताता — क्योंकि इससे कोर्स नहीं बिकते और लाइक्स नहीं मिलते। यह असहज है। यह असुविधाजनक है। और यह आपको जहाँ रोके हुए है, वहीं रखेगा।",
+      "[SFX: Newspaper flap with echo] [MUSIC: Distant jazz piano] [DELIVERY: बातचीत का लहज़ा, बीच में 1 सेकंड का ठहराव] वॉल स्ट्रीट सालों से {premise} के इस लूफ़होल का फ़ायदा उठा रही है — दशकों से। उनका पूरा बिज़नेस मॉडल इसी पर बना है कि आपको इसके बारे में पता नहीं है। {PAUSE} लेकिन एक बार देख लिया तो भूलना नामुमकिन है।",
+      "[SFX: Coin drop into glass with reverb] [MUSIC: 808 bass note held for 8 bars] [DELIVERY: धीमी गति, हर वाक्य के बाद 1.5 सेकंड का ठहराव] यह वही क्षण है जहाँ ज़्यादातर लोग हार मान लेते हैं। सही यहाँ। वे {premise} की शुरुआती असुविधा को देखते हैं और मान लेते हैं कि यह काम नहीं करता। {PAUSE} लेकिन अगर आप तीन और दिन झेल जाएँ — तो कुछ बदलता है।",
+      "[SFX: Soft electronic pulse sidechained] [MUSIC: Deep house groove 118 BPM] [DELIVERY: तेज़ बोलने वाला शिक्षक, साफ़ उच्चारण] मुझे {premise} को सीधी भाषा में समझाने दीजिए। कोई जार्गन नहीं। कोई पेचीदा चार्ट नहीं। यह असली दुनिया में कैसे काम करता है — आम लोगों के लिए जो सिर्फ़ कुछ रियल बनाना चाहते हैं।",
+      "[SFX: Cash register ding with shimmer reverb] [MUSIC: Upbeat major key progression] [DELIVERY: उत्साहित, ऊर्जावान, आवाज़ में मुस्कान] तो {premise} का आपके लिए असली मतलब क्या है? एक रियलिस्टिक सीन दिखाता हूँ। कोई जल्दी अमीर बनने वाला फ़ॉर्मूला नहीं — यह असलियत है कि 12 महीने लगातार लगाने पर क्या होता है।",
+      "[SFX: Match striking then paper burning] [MUSIC: Orchestral sting to low cello drone] [DELIVERY: गंभीर, अधिकारपूर्ण, हर वाक्य के अंत में आवाज़ नीचे] {premise} की पुरानी किताब फेंक दी गई है। असल में, वह आपके लिए कभी लिखी ही नहीं गई थी। वह उन लोगों ने लिखी थी जो आपके कन्फ़्यूज़ रहने से कमाते हैं। {PAUSE} लेकिन एक नई किताब लिखी जा रही है।",
+      "[SFX: 40Hz sub-bass hit with rumble] [MUSIC: Trap beat 140 BPM] [DELIVERY: आक्रामक, चुनौतीपूर्ण — लेकिन नियंत्रित] {premise} की सबसे निचली सच्चाई यह है — यह जटिल नहीं है। गुप्त नहीं है। पेवॉल के पीछे नहीं है। यह सिर्फ़ असुविधाजनक है। और यही इसकी सबसे बड़ी ताक़त है। क्योंकि 99% लोग 'असुविधाजनक' पढ़कर स्क्रॉल कर देंगे। आप नहीं।",
+      "[SFX: Gentle rain on window stereo] [MUSIC: Soft ambient drone C major 7] [DELIVERY: शांत, विचारशील, आवाज़ में थोड़ी कमज़ोरी] मैं {premise} के बारे में बहुत सोच रहा हूँ। एक स्ट्रैटेजी या टैक्टिक के तौर पर नहीं — एक फ़िलॉसफ़ी के तौर पर। और जो मैंने पाया है वह यह है: जो लोग सफल होते हैं वे सबसे स्मार्ट या अमीर नहीं होते। वे वो होते हैं जो तब भी दिखे जब कोई देख नहीं रहा था।",
+      "[SFX: Electronic glitch on ambient drone] [MUSIC: Synth arpeggio filter opening] [DELIVERY: जिज्ञासा से भरा, साँसें थमी, एक राज़ शेयर करते हुए] यह {premise} का वह हिस्सा है जिसके बारे में कोई बात नहीं करता क्योंकि यह सच होने के लिए बहुत अच्छा लगता है। {PAUSE} लेकिन मैंने इसे टेस्ट किया है। मैंने गणित वेरिफ़ाई किया है। और ईमानदारी से? मैं अब भी पूरी तरह से विश्वास नहीं कर पा रहा। लेकिन डेटा को मेरे विश्वास की ज़रूरत नहीं है।",
+      "[SFX: Vinyl crackle then needle drop] [MUSIC: Lo-fi hip hop 85 BPM] [DELIVERY: कहानी सुनाने का अंदाज़, बीच में हँसी] पहली बार जब मैंने {premise} ट्राई किया तो मैं फेल हुआ। बुरी तरह से। शर्मनाक तरीके से। {PAUSE} लेकिन उस असफलता ने मुझे किसी भी सफलता से ज़्यादा सिखाया — क्योंकि यह दिखाया कि क्या नहीं करना चाहिए। और अक्सर, यही सबसे कीमती ज्ञान होता है।"
+    ]
+  },
+  tech: {
+    hooks: [
+      "मैंने अपना पूरा वर्कफ़्लो {premise} से बदल दिया — 30 दिनों में — और रिज़ल्ट इतने कुशल थे कि मुझे पुराने घंटों के लिए दुख हुआ। पूरी सेटअप यहाँ।",
+      "{premise} वह AI ब्रेकथ्रू है जो चुपके से पूरी जॉब कैटेगरी खत्म कर रहा है — और नई बना रहा है जो 6 महीने पहले मौजूद भी नहीं थीं। यहाँ देखिए इस शिफ्ट का हिस्सा कैसे बनें।",
+      "इस {premise} वर्कफ़्लो हैक ने एक हफ़्ते में मेरे 22 घंटे बचाए — और यह वह प्रोडक्टिविटी ट्रिक नहीं है जो आपने लिंक्डइन पर हज़ारों बार देखी है। यह पूरी तरह अलग है।",
+      "मैंने {premise} को 50 असली कामों में 3 ह्यूमन एक्सपर्ट्स के ख़िलाफ़ टेस्ट किया। AI ने सिर्फ़ बराबरी नहीं की — 31 मामलों में उसने बेहतर रिज़ल्ट दिए। पूरी तुलना यहाँ।",
+      "एक {premise} फ़ीचर है जो पिछले महीने चुपके से रिलीज़ हुआ जो सब कुछ बदल देगा। ज़्यादातर पावर यूज़र्स को भी इसके बारे में पता नहीं है। आपकी एक्सक्लूसिव वॉकथ्रू।",
+      "{premise} को वैसे इस्तेमाल करना बंद करें जैसे हर कोई बताता है। असली पैराडाइम शिफ्ट यह है — लेकिन सिर्फ़ तब जब आप आर्किटेक्चर को समझेंगे। वह मेंटल मॉडल यहाँ जिसने मेरी क्वालिटी 10 गुना कर दी।",
+      "मैंने {premise} का उपयोग करके 48 घंटों में एक माइक्रो-SaaS बनाया और लॉन्च किया। जीरो कोड। जीरो डिज़ाइन स्किल। यहाँ देखिए प्रॉम्प्ट चेन और वर्कफ़्लो।",
+      "ज़्यादातर लोग {premise} को उल्टा इस्तेमाल करते हैं — वे इसे सर्च इंजन समझते हैं जबकि यह एक कोलैबोरेटर है। यह एक मेंटल शिफ्ट है जो आउटपुट क्वालिटी तुरंत डबल कर देता है।",
+      "मैंने {premise} को वही ब्रीफ़ दिया जो मैंने अपने 5000 डॉलर/महीने वाले डेवलपर को दी थी। रिज़ल्ट इतने करीब थे कि मुझे चेक करना पड़ा कि कौन सा किसका है। पूरी ब्लाइंड टेस्ट यहाँ।",
+      "मैंने {premise} के 27 पावर यूज़र्स का इंटरव्यू किया — वे 1% लोग जिन्होंने इसे अपनी रोज़ की ज़िंदगी का हिस्सा बना लिया है। 5 पैटर्न जो उन सबमें कॉमन थे — वही यहाँ।"
+    ],
+    visualScenes: [
+      "[SHOT: ECU terminal window] डार्क टर्मिनल में कोड का एक्सट्रीम क्लोज़-अप — हरे अक्षर काले बैकग्राउंड पर। [CAMERA: Static tripod] [COLOR: Neon green + electric blue on deep black] [TRANSITION: Glitch to split screen before/after workflow]",
+      "[SHOT: Wide establishing tech office] नियॉन लाइट वाले शहर के सामने फ़्लोर-टू-सीलिंग खिड़कियों वाला ऑफ़िस। MacBook खुला है, कॉफ़ी पास में। [CAMERA: Gimbal tracking] [COLOR: Clean teal/orange grade] [TRANSITION: Dissolve to person walking with AR overlays]",
+      "[SHOT: ECU screen recording] AI इंटरफ़ेस का स्क्रीन रिकॉर्डिंग — प्रॉम्प्ट टाइप हो रहे हैं, आउटपुट आ रहा है। [TRANSITION: Speed ramp 2x to 1x] Text overlay: '3 सेकंड vs 3 घंटे'",
+      "[SHOT: Dolly zoom into smartphone] स्मार्टफ़ोन में डॉली ज़ूम — {premise} ऐप UI दिख रहा है। बटन ग्लो करते हैं, डेटा प्रोसेस होता है। [TRANSITION: UI breaks screen frame into holographic panels]",
+      "[SHOT: Low angle server room] डेटा सेंटर का लो एंगल शॉट — नीली LED वाले सर्वर अनंत तक जाते हैं। [CAMERA: Dolly forward] [COLOR: Cold industrial blue to warm aspirational white] [TRANSITION: Server lights dissolve into pristine desk setup]",
+      "[SHOT: POV behind laptop] लैपटॉप के पीछे से POV — हाथ तेज़ी से टाइप कर रहे हैं। [LIGHTING: Screen glow as key light] [TRANSITION: Code compiles into beautiful visual interface]",
+      "[SHOT: Split screen before/after workflow] बाएँ: तनावपूर्ण पहले का दृश्य — कई टैब्स, नोटिफ़िकेशन। दाएँ: शांत बाद का दृश्य — एक डैशबोर्ड, कॉफ़ी, मुस्कान। [TRANSITION: Wipe reveal with time savings]",
+      "[SHOT: Macro hands on mechanical keyboard] कस्टम कीबोर्ड पर हाथों का मैक्रो — आर्टिसन कीकैप्स, RGB लाइटिंग। [CAMERA: Gimbal glide macro to wide] [TRANSITION: RGB pulses into vibrant startup office]",
+      "[SHOT: ECU eye reflection] आँख का एक्सट्रीम क्लोज़-अप — पुतली में AI इंटरफ़ेस रिफ़्लेक्ट हो रहा है। [TRANSITION: Zoom through pupil into cyberpunk digital space]",
+      "[SHOT: Top-down desk flat lay] ऊपर से व्यवस्थित डेस्क — iPad, MacBook, Moleskine नोटबुक। [LIGHTING: Soft overhead diffusion] [TRANSITION: Notebook sketches animate into floating 3D diagrams]"
+    ],
+    audioScenes: [
+      "[SFX: Keyboard clacks with electronic whoosh] [MUSIC: Driving techno 128 BPM] [DELIVERY: तेज़ बोलने वाला शिक्षक, साफ़ उच्चारण] यह रहा वह {premise} वर्कफ़्लो जिसने मेरा काम करने का तरीका पूरी तरह बदल दिया। मैं हर प्रोडक्टिविटी टूल को शक से देखता हूँ। लेकिन यह सिर्फ़ एक और टूल नहीं है — यह पूरी तरह से नई संभावना है।",
+      "[SFX: Notification ping with robotic filter] [MUSIC: Minimal electronic pulse] [DELIVERY: गंभीर, अधिकारपूर्ण] यह वह गलती है जो 99% लोग {premise} के साथ करते हैं। वे इसे एक खिलौना मानते हैं। {PAUSE} जबकि टॉप 1% — जो चुपके से इस तकनीक से साम्राज्य बना रहे हैं — वे इसे एक सर्जिकल उपकरण की तरह इस्तेमाल करते हैं।",
+      "[SFX: Digital glitch stutter then silence] [MUSIC: Single synth note filter opening] [DELIVERY: जिज्ञासा से भरा, साँस रुकी] यह वह पल है जहाँ {premise} कुछ ऐसा करता है जो मुझे आज भी रोक देता है। यह स्पीड या एक्यूरेसी नहीं है। यह कुछ और है। कोलैबोरेशन जैसा। {PAUSE} देखा? यही वह पल था जब सब कुछ क्लिक हुआ।",
+      "[SFX: Futuristic UI sounds rhythmic] [MUSIC: Upbeat tech 110 BPM filtered intro] [DELIVERY: ऊर्जावान, ट्यूटोरियल स्टाइल] चलिए {premise} सेटअप को शुरू से दिखाता हूँ। यह सिर्फ़ 4 मिनट और 23 सेकंड लेता है — मैंने टाइम किया — और ROI इतना शानदार है कि यकीन नहीं होता।",
+      "[SFX: Deep synth pad warm stereo] [MUSIC: Ambient electronic no percussion] [DELIVERY: शांत, विचारशील] यहाँ {premise} असली मायने में दिलचस्प हो जाता है। जब आप इसे एक छोटी सी तकनीक के साथ जोड़ते हैं — एक फ़्रेमिंग शिफ्ट जो 10 सेकंड लेता है — तो आउटपुट क्वालिटी बस थोड़ी नहीं बढ़ती। यह पूरी तरह बदल जाती है।",
+      "[SFX: Triumphant orchestral chime] [MUSIC: Full electronic production] [DELIVERY: आत्मविश्वास से भरा, वास्तविक उत्साह] {premise} के इस एक्सपेरिमेंट के नतीजे ख़ुद बोलते हैं। 40 घंटे का हफ़्ता 9.5 घंटे में सिमट गया। और आउटपुट क्वालिटी में सुधार हुआ — सिर्फ़ बराबर नहीं, मापने लायक बेहतर। यहाँ देखिए।",
+      "[SFX: Analog synth sweep filter opening] [MUSIC: Beat drop full production] [DELIVERY: हाई-एनर्जी, रैपिड-फ़ायर] {premise} ऑटोमेशन स्टैक ने सब कुछ बदल दिया। मैंने 3 टूल्स खत्म किए, 2 वर्कफ़्लो जोड़े, और 70% निर्णय थकान कम की। सेटअप? एक ही दोपहर। पूरी आर्किटेक्चर यहाँ।",
+      "[SFX: Rain on window with distant thunder] [MUSIC: Lo-fi hip hop 85 BPM] [DELIVERY: अंतरंग, विचारशील, दोस्त को वॉइस नोट भेजते हुए] {premise} को अपने वर्कफ़्लो में शामिल करने का सबसे अनपेक्षित नतीजा स्पीड या क्वालिटी नहीं था। यह था कि मैंने क्रिएटिव काम से अपना रिश्ता बदल दिया। रिपीटिटिव पार्ट्स से डर लगना बंद हो गया।",
+      "[SFX: Electric crackle then harmonic resolution] [MUSIC: Orchestral meets analog synths] [DELIVERY: कहानी सुनाने का अंदाज़] मुझे वह पल याद है जब मुझे एहसास हुआ कि {premise} सिर्फ़ एक टूल नहीं — एक नया पैराडाइम है। दोपहर 2 बजे एक कॉफ़ी शॉप में बैठे, अपने AI एजेंट को एक काम करते देख रहा था जिसमें मुझे गुरुवार तक लगते।",
+      "[SFX: Holographic interface sounds ethereal] [MUSIC: Retro synthwave 128 BPM] [DELIVERY: प्रेरणादायक, भविष्य की ओर देखते हुए] सोचिए: आज से 12 महीने बाद आपने {premise} को अपने हर काम का हिस्सा बना लिया है। आपका आउटपुट डबल हो गया है। आपका तनाव आधा। आपकी क्रिएटिव क्षमता उन तरीकों से बढ़ गई है जिनकी आप कल्पना भी नहीं कर सकते। {PAUSE} वह भविष्य आज शुरू होता है।"
+    ]
+  },
+  fitness: {
+    hooks: [
+      "मैंने {premise} को 30 दिनों तक किया और सब कुछ रिकॉर्ड किया — खाना, वर्कआउट, थकान, सफलताएँ — ताकि आपको एक सच्चा रोडमैप मिले कि शुरू करने पर क्या उम्मीद करनी चाहिए।",
+      "एक ख़ास {premise} तकनीक है जो एलीट एथलीट दशकों से इस्तेमाल कर रहे हैं — यह जटिल नहीं है, बस सामान्य से उल्टी है। यहाँ इसके पीछे का विज्ञान है।",
+      "{premise} तरीका स्टेडी-स्टेट कार्डियो से 3 गुना तेज़ फैट जलाता है — लेकिन सिर्फ़ तब जब आप इसे सही तरीके से करें जो ज़्यादातर लोग गलत करते हैं।",
+      "मैं {premise} को लेकर बहुत शक्की था — फिर मैंने 45 दिन का एक्सपेरिमेंट किया जिसमें हफ़्तेवार ब्लड वर्क और बॉडी स्कैन शामिल थे। नतीजों ने मेरी राय पूरी तरह बदल दी।",
+      "डॉक्टर सालों से {premise} का एक वर्शन चुपके से सुझा रहे हैं — लेकिन फ़िटनेस इंडस्ट्री इसके बारे में बात नहीं करती क्योंकि इसमें सप्लीमेंट्स या महँगे प्रोग्राम नहीं बिकते।",
+      "यह {premise} रूटीन रोज़ सिर्फ़ 7 मिनट लेता है, जीरो इक्विपमेंट, और आपके शरीर को वर्कआउट के बाद 18 घंटे तक कैलोरी बर्न करने के लिए ट्रिगर करता है। यहाँ देखिए।",
+      "मैंने {premise} को सबसे पॉपुलर फ़िटनेस प्रोग्राम्स के ख़िलाफ़ 60 दिनों तक टेस्ट किया — एक जैसे खाने और नींद के साथ। विजेता करीब भी नहीं था। यहाँ इसकी वजह।",
+      "{premise} का विज्ञान बताता है कि यह वर्कआउट की इंटेंसिटी के बारे में नहीं है — यह मसल ग्रुप एक्टिवेशन के टाइमिंग और सीक्वेंसिंग के बारे में है। यहाँ न्यूरोलॉजिकल एक्सप्लेनेशन।",
+      "मैंने 90 दिनों तक {premise} के हर वेरिएबल को ऑप्टिमाइज़ किया — आराम का समय, स्पीड, एंगल, साँस लेने के पैटर्न। 40% बेहतर रिज़ल्ट मिले, आधे समय में।",
+      "सबसे सफल ट्रांसफ़ॉर्मेशन में एक चीज़ कॉमन है जिसका वर्कआउट से कोई लेना-देना नहीं — यह एक मनोवैज्ञानिक रीफ़्रेम है जो कंसिस्टेंसी को आसान बना देता है। यहाँ देखिए यह कैसे काम करता है।"
+    ],
+    visualScenes: [
+      "[SHOT: ECU sweat on skin pull back] माँसपेशी पर पसीने की बूँद का एक्सट्रीम क्लोज़-अप — सुबह की रोशनी पकड़ती हुई। पीछे खिंचता कैमरा — घर का जिम, पुल-अप बार, योगा मैट। [LIGHTING: Golden hour sunrise through windows] [COLOR: Warm desaturated raw authentic]",
+      "[SHOT: Split screen wrong vs right form] बाएँ: जटिल जिम मशीन से जूझता व्यक्ति — गलत फ़ॉर्म। दाएँ: परफ़ेक्ट बॉडीवेट स्क्वाट — संतुलित, स्थिर। [LIGHTING: Left harsh fluorescent, right warm golden] [TEXT: 'जटिलता कंसिस्टेंसी की दुश्मन है']",
+      "[SHOT: Cinematic slow motion outdoor] सूर्योदय में बाहर वर्कआउट — घास पर कोहरा, 120fps स्लो-मोशन। [CAMERA: Dolly tracking] [COLOR: Warm filmic orange/teal] [TRANSITION: Speed ramp slow on eccentric fast on concentric]",
+      "[SHOT: Time-lapse phone 30 days] फ़ोन गैलरी — 30 दिनों की प्रोग्रेस फ़ोटोज़। पहली हिचकिचाती फ़ोटो से आखिरी कॉन्फ़िडेंट शॉट तक। [TRANSITION: Final photo fills frame then pull back to real person]",
+      "[SHOT: ECU food prep macro] एवोकाडो काटने का मैक्रो — चाकू का साफ़ कट। कलरफ़ुल बाउल बनाते हाथ — क्विनोआ, चिकन, सब्ज़ियाँ। [TRANSITION: Fork to mouth cutting to mid-workout pull-up]",
+      "[SHOT: Living room transformation] लिविंग रूम में {premise} रूटीन — योगा मैट, पानी की बोतल, पास में डॉग। [CAMERA: Fixed tripod fly-on-the-wall] [LIGHTING: Soft natural window light] [TRANSITION: Time-lapse of full routine in 10 seconds]",
+      "[SHOT: ECU muscle contraction macro] बाइसेप्स कंट्रैक्शन का मैक्रो — त्वचा खिसकती है, मसल उभरती है। [CAMERA: Locked-off macro shallow depth] [LIGHTING: Harsh directional cross-light] [TRANSITION: Transparent skeletal overlay showing muscle engagement]",
+      "[SHOT: Before after 90 days] स्ट्रिक्ट स्प्लिट स्क्रीन — दिन 1 पहले: हिचकिचाती मुद्रा। दिन 90 बाद: खुली मुद्रा, मसल डेफ़िनिशन, आत्मविश्वास। [LIGHTING: Identical for fair comparison] [TRANSITION: Slow dissolve on same pose same lighting]",
+      "[SHOT: POV trail run] फ़र्स्ट-पर्सन POV — जंगल में दौड़, पैर ज़मीन पर, साँसें सुनाई देती हैं। [TRANSITION: Trail opens into mountain lake at sunrise] [SOUND: Heavy breathing then silence then 'यही तुम ट्रेनिंग कर रहे हो']",
+      "[SHOT: Interview style direct camera] मीडियम क्लोज़-अप — व्यक्ति सीधे कैमरे से बात कर रहा है, असली मुस्कान। [CAMERA: Locked-off interview framing] [LIGHTING: Natural window light] [TRANSITION: Dissolve to B-roll of them doing the {premise} routine]"
+    ],
+    audioScenes: [
+      "[SFX: Deep inhale then slow exhale] [MUSIC: Ambient drone 6 BPM] [DELIVERY: शांत, निर्देशात्मक, साफ़ उच्चारण] मैं आपको दिखाने जा रहा हूँ कि {premise} कैसे काम करता है — और इससे भी महत्वपूर्ण — आपका शरीर सेल्युलर लेवल पर क्यों रिस्पॉन्ड करता है। यह ब्रो साइंस नहीं है। यह एक्सरसाइज़ फ़िज़ियोलॉजी है। और आप इसे अभी कर सकते हैं।",
+      "[SFX: Heart monitor beep 72 to 110 BPM] [MUSIC: Electronic pulse building] [DELIVERY: शुरू शांत फिर हाई इंटेंसिटी] यहाँ वह विज्ञान है जो {premise} के बारे में आपकी सोच हमेशा के लिए बदल देगा। EPOC — Excess Post-Exercise Oxygen Consumption। आपके शरीर का कैलोरी बर्न करना वर्कआउट के बाद 24 घंटे तक जारी रहता है। वर्कआउट के दौरान नहीं — बाद में।",
+      "[SFX: Water drop amplified] [MUSIC: Soft piano single notes] [DELIVERY: ध्यानपूर्वक, सटीक, कोचिंग की टोन] मुझे दिखाने दीजिए {premise} की उस मूवमेंट के बीच अंतर जो समय बर्बाद करती है और जो आपके शरीर को बदल देती है। फ़र्क़ छोटा है — लगभग 4 डिग्री का एंगल। लेकिन मसल रिक्रूटमेंट पर असर बहुत बड़ा है।",
+      "[SFX: Energetic beat 140 BPM] [MUSIC: Full workout aggressive] [DELIVERY: हाई एनर्जी, ट्रेनर की आवाज़] यह 30 दिन का {premise} चैलेंज है। दिन 1 और दिन 30 के बीच का फ़र्क़ — सिर्फ़ शीशे में नहीं, बल्कि आप कैसा महसूस करते हैं उसमें। दिन 1: दर्द, अनिश्चितता। दिन 30: आप अलग तरह से चलते हैं, साँस लेते हैं, खुद को ले जाते हैं।",
+      "[SFX: Timer beeping then done tone] [MUSIC: Beat continues with filter shift] [DELIVERY: प्रोत्साहित करने वाला, ईमानदार] ज़्यादातर लोग {premise} को दिन 10 के आसपास छोड़ देते हैं। नयापन खत्म हो जाता है और असुविधा शुरू हो जाती है। {PAUSE} दिन 10 दीवार नहीं है। दिन 10 दरवाज़ा है। इसे पार करें और सब कुछ बदल जाता है।",
+      "[SFX: Gentle acoustic swell] [MUSIC: Acoustic folk 90 BPM] [DELIVERY: गर्मजोशी से भरा, शामिल करने वाला] {premise} के बारे में मुझे सबसे अच्छी बात यह लगती है — यह आपके बहानों की परवाह नहीं करता। जिम नहीं? लिविंग रूम में करें। इक्विपमेंट नहीं? बॉडी वेट काफ़ी है। समय नहीं? यह सिर्फ़ 11 मिनट लेता है।",
+      "[SFX: Distant crowd cheering then single clap] [MUSIC: Inspirational orchestral swell] [DELIVERY: भावुक, विचारशील, आवाज़ में वजन] 30 दिन {premise} के बाद मैं एक ऐसे व्यक्ति को देख रहा हूँ जिसे मैं मुश्किल से पहचान पाता हूँ। शरीर बदल गया — हाँ। लेकिन इससे भी ज़रूरी — इस शरीर के अंदर का व्यक्ति अब मानता है कि वह किसी मुश्किल चीज़ को पूरा कर सकता है। {PAUSE} और वह विश्वास सब कुछ बदल देता है।",
+      "[SFX: Rain on window calming] [MUSIC: Lo-fi jazz hop 78 BPM] [DELIVERY: विचारशील, अंतरंग, दोस्त को वॉइस नोट] 200 से ज़्यादा लोगों को {premise} सिखाने के बाद मैंने देखा है — जो बदलते हैं वे सबसे ज़्यादा इच्छाशक्ति वाले नहीं होते। वे वो होते हैं जो खुद से बातचीत करना बंद कर देते हैं। वे फ़ैसला करते हैं। और एक बार फ़ैसला करने के बाद, सुबह 5 बजे का दिमाग़ वीटो नहीं कर सकता।",
+      "[SFX: Gravel crunch underfoot] [MUSIC: Downtempo electronic] [DELIVERY: कहानी सुनाने का अंदाज़] मैं एक सैर पर था जब मुझे पता चला कि {premise} क्यों काम करता है जब दूसरे तरीके फेल हो जाते हैं। एक्सरसाइज़ सिंपल हैं। समय कम है। सीक्रेट है फ़ीडबैक लूप। आज {premise} करो, कल तुम्हारा शरीर एक सिग्नल भेजेगा — दर्द, ऊर्जा, बेहतर नींद। वह सिग्नल सबूत है। और सबूत मोटिवेशन से ज़्यादा ताक़तवर है।",
+      "[SFX: Genuine laughter then exhale] [MUSIC: Upbeat indie pop 110 BPM] [DELIVERY: मज़ेदार, ऊर्जावान, असली] मैं वादा करता हूँ पहली बार जब मैंने {premise} ट्राई किया तो मैं बहुत हास्यास्पद लग रहा था। मैं ऐसी जगहों पर दर्द में था जिनके बारे में मुझे पता नहीं था। {PAUSE} लेकिन मैं अगले दिन वापस आया। और दिन 17 के आसपास कुछ बदला। यह आसान हो गया। और फिर — मज़ेदार।"
+    ]
+  },
+  d2c: {
+    hooks: [
+      "{premise} के लिए ज़्यादा पैसे देना बंद करें — मुझे वही प्रोडक्ट 73% कम में मिला, उसी मैन्युफ़ैक्चरर से। यहाँ देखिए क्वालिटी कैसे चेक करें ताकि आप व्हाइट-लेबल मार्कअप में न फँसें।",
+      "मैंने टिकटॉक शॉप के टॉप 5 वायरल {premise} प्रोडक्ट्स खरीदे और 14 दिनों तक टेस्ट किए — बिल्ड क्वालिटी, परफ़ॉर्मेंस, ड्यूरेबिलिटी। पूरा सच यहाँ।",
+      "एक {premise} ड्यूप है जो $300 वाले ओरिजिनल से इतना मिलता-जुलता है कि पैकेजिंग के डाइमेंशन्स भी 0.5mm के अंदर हैं। मैंने दोनों खरीदे और फ़ोरेंसिक तुलना की।",
+      "अमेज़न के टॉप-रेटेड {premise} प्रोडक्ट के 50,000+ फ़ाइव-स्टार रिव्यू हैं — लेकिन 30 दिनों की टेस्टिंग और रिव्यू पैटर्न पर नज़र डालने के बाद, यहाँ असली सच्चाई है।",
+      "मैंने $1,847 खर्च करके बाज़ार के हर {premise} विकल्प को टेस्ट किया — 17 प्रोडक्ट्स 4 कीमतों पर। विजेता सिर्फ़ $39 का है और उसने 10 गुना महँगे प्रोडक्ट्स को 7 में से 6 टेस्ट में हराया।",
+      "वह {premise} प्रोडक्ट जो हर इन्फ़्लुएंसर ऑफ़-कैमरा इस्तेमाल करता है — I found the exact model through a supplier database search. पूरा खुलासा यहाँ।",
+      "मैंने {premise} को $12 के ड्रगस्टोर विकल्प के ख़िलाफ़ 30 दिनों तक टेस्ट किया — फ़ोटो, मेज़रमेंट्स और ईमानदार नोट्स के साथ। नतीजों ने कीमत और परफ़ॉर्मेंस के बारे में मेरी सारी मान्यताएँ तोड़ दीं।",
+      "एक लिटिल-नोन रिटर्न पॉलिसी है जो आपको {premise} को 90 दिनों तक रिस्क-फ़्री टेस्ट करने देती है — ब्रांड्स इसका विज्ञापन नहीं करते क्योंकि उन्हें उम्मीद है कि आप रिटर्न करना भूल जाएँगे। यहाँ देखिए।",
+      "{premise} इंडस्ट्री 600-900% मार्कअप पर चलती है — मैंने एक प्रोडक्ट को चीन की फ़ैक्टरी ($4.27) से अमेज़न लिस्टिंग ($49.99) तक ट्रैक किया। हर स्टेज पर फ़ोटो के साथ।",
+      "मैंने {premise} को 7 दिनों के क्रूर स्ट्रेस टेस्ट में डाला — गर्मी, गिरना, लगातार इस्तेमाल, गलती से वॉश साइकिल। यहाँ देखिए यह कैसे बचा और क्या मार्केटिंग सच्ची है।"
+    ],
+    visualScenes: [
+      "[SHOT: Birds-eye flat lay] मार्बल काउंटर पर {premise} प्रोडक्ट की ऊपर से फ़ोटो — खिड़की की रोशनी, हल्की छायाएँ। हाथ धीरे से पैकेज खोलते हैं। [LIGHTING: Soft diffused natural window light] [COLOR: Warm desaturated clean minimal]",
+      "[SHOT: Split screen luxury vs dupe] बगल-बगल तुलना — बाएँ: $200 वाला ब्रांडेड वर्शन। दाएँ: $39 का {premise} ड्यूप। [CAMERA: Locked-off both sides then macro ECU] [LIGHTING: Even clinical for fair comparison]",
+      "[SHOT: Unboxing real home] लिविंग रूम के फ़र्श पर बैठा व्यक्ति अमेज़न बॉक्स खोल रहा है। प्राकृतिक रोशनी, थोड़ी अव्यवस्था — असली घर, स्टूडियो नहीं। [CAMERA: Handheld documentary energy] [COLOR: Warm allowing real life imperfections]",
+      "[SHOT: ECU product in use detailed demo] {premise} प्रोडक्ट का मैक्रो — हर मैकेनिकल मूवमेंट क्रिस्प डिटेल में। [CAMERA: Macro ECU then gimbal pullback] [TRANSITION: Pull back to reveal user's genuine reaction — eyes widening approving nod]",
+      "[SHOT: Before after problem solution] स्प्लिट स्क्रीन — पहले: वह समस्या जो {premise} हल करता है। बाद में: समाधान। [LIGHTING: Before cold unflattering, after warm aspirational] [TRANSITION: Before peels away like a sticker revealing after underneath]",
+      "[SHOT: Aesthetic shelfie] स्टाइलिश शेल्फ़ की वाइड शॉट — {premise} प्रोडक्ट कॉफ़ी और पौधे के साथ। [CAMERA: Dolly push into product] [LIGHTING: Golden hour sunlight] [COLOR: Warm filmic Instagram-worthy]",
+      "[SHOT: Direct-to-camera honest reviewer] मीडियम क्लोज़-अप — व्यक्ति प्रोडक्ट पकड़े हुए सीधे कैमरे से बात कर रहा है। [CAMERA: Locked-off interview framing] [LIGHTING: Warm key with soft fill] [COLOR: Clean warm natural skin tones]",
+      "[SHOT: Time-lapse 30 days of use] {premise} प्रोडक्ट को रोज़ इस्तेमाल करने का टाइम-लैप्स — 30 दिनों में इसका अनुभव। [CAMERA: Fixed for timelapse] [TRANSITION: Day 30 freeze frame then person examines product]",
+      "[SHOT: Destroy test extreme conditions] कंट्रोल्ड सेटिंग में {premise} प्रोडक्ट को गिराना, पानी, खरोंच — हर टेस्ट क्रिस्प स्लो-मोशन में। [CAMERA: High-speed camera] [LIGHTING: Bright clinical forensic documentary style]",
+      "[SHOT: Comparison grid all tested] ग्रिड में सभी {premise} विकल्प — हर एक स्कोर के साथ। [TRANSITION: Grid collapses to show only the winner] [SOUND: Electronic sorting then triumphant chime]"
+    ],
+    audioScenes: [
+      "[SFX: Tape ripping then box opening whoosh] [MUSIC: Upbeat indie pop filtered intro] [DELIVERY: उत्साहित लेकिन ईमानदार] मैंने {premise} ऑर्डर किया क्योंकि यह हर जगह दिख रहा था — TikTok, Instagram, बिलबोर्ड। और मैं शक्की था। गहरा शक्की। लेकिन 30 दिनों की टेस्टिंग के बाद यहाँ ईमानदार, बिना स्पॉन्सरशिप, असली सच्चाई है।",
+      "[SFX: Satisfying mechanical click product locks] [MUSIC: Single piano note holds then releases] [DELIVERY: मापा हुआ, विचारशील, पहली छाप] बॉक्स से बाहर निकालते ही पहला इम्प्रेशन — {premise} की बिल्ड क्वालिटी हैरान करने वाली है। इसका वज़न है। हाथ में ठोस लगता है। {PAUSE} मैं पैकेजिंग से प्रभावित नहीं होना चाहता, लेकिन इसे स्वीकार करना होगा — उन्होंने कुछ सही किया है।",
+      "[SFX: Electronic comparison two-tone beep] [MUSIC: Suspenseful build then release] [DELIVERY: प्रेज़ेंटर एनर्जी, साफ़, अधिकारपूर्ण] बाएँ: मार्केट लीडर $219 में। दाएँ: {premise} $37.99 में। मैं चाहता हूँ कि आप इन दोनों प्रोडक्ट्स को देखें और बताएँ कि कौन सा महँगा है। {PAUSE} मैंने 14 तुलनात्मक टेस्ट किए। 11 में {premise} ने प्रीमियम को टक्कर दी या हराया।",
+      "[SFX: Gentle product usage sounds] [MUSIC: Soft neutral ambient] [DELIVERY: ट्यूटोरियल स्टाइल, साफ़, धैर्यपूर्ण] मुझे आपको रियल-वर्ल्ड कंडीशन्स में {premise} दिखाने दीजिए। परफ़ेक्ट काउंटरटॉप और लाइटिंग में नहीं — एक सामान्य घर में, सामान्य इस्तेमाल के साथ। {PAUSE} ध्यान से देखिए — पहला इस्तेमाल बिल्ड क्वालिटी के बारे में सब कुछ बता देता है।",
+      "[SFX: Cash register ding with shimmer] [MUSIC: Upbeat chord progression] [DELIVERY: दोस्ताना, सीधा, अच्छे डील समझाने वाले दोस्त की तरह] यहाँ वो चीज़ है जो मार्केटिंग टीम आपको नहीं बताएगी — {premise} की असली वैल्यू प्रोडक्ट में नहीं है, बल्कि इसमें है कि यह क्या रिप्लेस करता है। मैंने कैलकुलेट किया — पहले महीने में इसने अपनी कीमत चुका दी। यह खर्च नहीं है। यह निवेश है।",
+      "[SFX: Journal pages flipping] [MUSIC: Lo-fi beat 78 BPM] [DELIVERY: डायरी एनर्जी, अंतरंग, विचारशील] हफ़्ता 3 {premise} टेस्ट में — मुझे ईमानदार रहना होगा, मुझे ऐसा महसूस होने की उम्मीद नहीं थी। मैं निराश होने के लिए तैयार था। {PAUSE} लेकिन तीन हफ़्तों में मैं ईमानदारी से बड़ी कमियाँ ढूँढ़ने में संघर्ष कर रहा हूँ। और यह वह नहीं है जो मैंने कहने की उम्मीद की थी।",
+      "[SFX: Satisfying thunk product on surface] [MUSIC: Decisive chord conclusion] [DELIVERY: सीधा, आत्मविश्वास से भरा, अंतिम फ़ैसला] 30 दिनों के रोज़ाना इस्तेमाल के बाद {premise} पर अंतिम फ़ैसला — हाँ। कुछ चेतावनियों के साथ। यहाँ बताया है कि यह कहाँ शानदार है, कहाँ कमज़ोर है, और मैं इसे किसे सुझाऊँगा और किसे नहीं।",
+      "[SFX: Zoom call chime then typing] [MUSIC: Minimal synth pad atmospheric] [DELIVERY: प्रोफ़ेशनल, विश्लेषणात्मक] मैंने {premise} के मैन्युफ़ैक्चरर पर 6 घंटे रिसर्च किया — सप्लाई चेन, सर्टिफ़िकेशन, फ़ैक्टरी ऑडिट। यहाँ देखिए मुझे क्या मिला। वही फ़ैक्टरी जो $39 का {premise} बनाती है, वही तीन प्रीमियम ब्रांड्स के लिए भी बनाती है जो 6 गुना महँगे बिकते हैं। {PAUSE} स्पेसिफ़िकेशन्स लगभग एक जैसे हैं। सिर्फ़ लोगो अलग है।",
+      "[SFX: Microwave beep fridge hum kitchen sounds] [MUSIC: Upbeat breakfast 100 BPM] [DELIVERY: मॉर्निंग रूटीन एनर्जी] मैं 2 हफ़्तों से {premise} इस्तेमाल कर रहा हूँ और सबसे हैरान करने वाली बात यह है — मैं भूल ही जाता हूँ कि मैं इसे टेस्ट कर रहा हूँ। यह मेरी रूटीन का हिस्सा बन गया है। वह सहज एकीकरण — जहाँ प्रोडक्ट इतना नैचुरल फ़िट हो जाए कि आप उसे नोटिस करना बंद कर दें — यही सबसे बड़ी तारीफ़ है।",
+      "[SFX: Record scratch sound] [MUSIC: Stops suddenly silence] [DELIVERY: सीधा कैमरे में, गंभीर, फुसफुसाहट] {premise} खरीदने से पहले आपको एक बात जाननी चाहिए जो हर स्पॉन्सर्ड रिव्यू आपसे छिपा रहा है। {PAUSE} मैंने गलती से इसे वारंटी के फ़ाइन प्रिंट में पढ़ा। यह अवैध या खतरनाक नहीं है। लेकिन यह आपके फ़ैसले को ज़रूर प्रभावित करेगा।"
+    ]
+  },
+  gaming: {
+    hooks: [
+      "मैंने एक {premise} सेटिंग कॉन्फ़िगरेशन खोजा है जो ऐमबॉट जैसा लगता है — 2000 घंटे की टेस्टिंग के बाद यह कॉम्बिनेशन मेरा ऐम हमेशा के लिए बदल गया।",
+      "मैंने 30 दिनों तक {premise} स्ट्रैटेजी इस्तेमाल की और Bronze से Diamond तक 68% विन रेट से पहुँच गया। यहाँ देखिए फ़्रेमवर्क, ड्रिल्स और मेंटल अप्रोच।",
+      "एक {premise} मेटा है जिसे टॉप 0.1% प्लेयर्स महीनों से चुपके से इस्तेमाल कर रहे हैं — मैंने 500+ घंटे के प्रो VOD एनालिसिस में इसे पाया। यह एक लीगिट स्ट्रैटेजी है।",
+      "आप हर मैच के पहले 30 सेकंड में एक {premise} गलती कर रहे हैं जो गेम खर्च कर रही है — और एक बार दिखाने के बाद आप इसे हर जगह देखेंगे। यहाँ वह आदत है।",
+      "मैंने एक {premise} इंटरैक्शन पाया है जिसे डेवलपर्स ने कन्फ़र्म किया है कि ऐसे ही काम करना चाहिए — और यह इतना पावरफ़ुल है कि मैं इसे शेयर करने से घबरा रहा हूँ।",
+      "हार्डस्टक और टॉप-टियर प्लेयर्स के बीच का अंतर ऐम या रिएक्शन टाइम नहीं है — यह एक {premise} डिसीज़न-मेकिंग फ़्रेमवर्क है जो आप 10 मिनट में सीख सकते हैं।",
+      "मैंने अपने रीज़न के #1 रैंक वाले प्लेयर की {premise} तकनीक को 40 घंटे के वीओडी एनालिसिस में रिवर्स-इंजीनियर किया। पूरा ब्रेकडाउन — पोज़िशनिंग, टाइमिंग, प्रायरिटाइज़ेशन।",
+      "एक {premise} मैकेनिक है जिसे ट्यूटोरियल इग्नोर करता है, गाइड्स गलत बताते हैं, और प्रोस अनकॉन्शसली इस्तेमाल करते हैं। मैंने 3 हफ़्तों में इसे मास्टर करने के लिए एक ट्रेनिंग रूटीन बनाई।",
+      "प्रोस टूर्नामेंट में जो {premise} स्ट्रैटेजी इस्तेमाल करते हैं वह रैंक्ड प्ले से मौलिक रूप से अलग है — क्योंकि वे एक अलग गेम खेल रहे हैं। यहाँ वह माइंडसेट शिफ्ट है।",
+      "मैंने एक कस्टम {premise} ट्रेनिंग रेजिमेन बनाई — स्पेस्ड रिपीटीशन, इंटरलीविंग, डिलिबरेट प्रैक्टिस — और 60 दिनों में औसत से टॉप 3% में पहुँच गया। पूरा करिकुलम यहाँ।"
+    ],
+    visualScenes: [
+      "[SHOT: High-octane gameplay montage] गेमप्ले का तेज़ मोंटाज — शानदार किल्स, क्लच मोमेंट्स, हर क्लिप 1-2 सेकंड। [TRANSITION: Everything stops freeze frame on final kill] [SOUND: Heavy bass hits on each kill]",
+      "[SHOT: Split screen before/after settings] बाएँ: डिफ़ॉल्ट सेटिंग्स — सुस्त, अव्यवस्थित HUD। दाएँ: ऑप्टिमाइज़ {premise} सेटिंग्स — क्लीन HUD, प्रिसाइज़ क्रॉसहेयर। [TRANSITION: Left glitches and settings transfer to right]",
+      "[SHOT: Cinematic setup tour] गेमिंग सेटअप का धीमा पैन — कस्टम कीबोर्ड, अल्ट्रावाइड मॉनिटर, RGB लाइटिंग, हाई-एंड हेडफ़ोन। [CAMERA: Gimbal glide slow smooth] [COLOR: Neon purple cyan deep blacks]",
+      "[SHOT: Dual camera facecam + gameplay] स्प्लिट: 70% गेमप्ले, 30% प्लेयर का चेहरा — फ़ोकस्ड माइक्रोएक्सप्रेशन्स। [TRANSITION: Huge play hits — explosive reaction] [LIGHTING: RGB bias lighting rim light]",
+      "[SHOT: Slow-motion breakdown tactical] क्रिटिकल मोमेंट 25% स्पीड में — ऑन-स्क्रीन एनोटेशन्स, एरो, थॉट प्रोसेस। [CAMERA: In-game replay free camera] [TRANSITION: Pause on crucial frame with minimap highlight]",
+      "[SHOT: Rank progression visualization] Bronze से Diamond तक एनिमेटेड रैंक — हर प्रमोशन में पार्टिकल बर्स्ट। [TRANSITION: UI element transitions to real-life reaction] [SOUND: Celebratory rank-up sounds culminating in orchestral swell]",
+      "[SHOT: Before after gameplay transformation] 3 महीने पहले बनाम अब — साफ़ सुधार। [CAMERA: Identical in-game settings] [TRANSITION: Clean vertical wipe with swoosh sound]",
+      "[SHOT: Training mode practice routine] स्ट्रक्चर्ड ड्रिल — टार्गेट ट्रैकिंग, फ़्लिकिंग, मूवमेंट एक्सरसाइज़। [SOUND: Lo-fi focus music building to high-energy] [TRANSITION: Montage cuts to real-game application]",
+      "[SHOT: Low-light streaming setup moody] मंद रोशनी — मॉनिटर ग्लो, RGB स्ट्रिप्स, नियॉन साइन। [CAMERA: Wide establishing then push into tighter frame] [COLOR: Deep blues purples with warm neon highlights]",
+      "[SHOT: ECU hands on keyboard mouse] हाथों का एक्सट्रीम क्लोज़-अप — बाएँ WASD पर नाचते, दाएँ माइक्रो-एडजस्टमेंट। [CAMERA: Macro lens shallow depth] [LIGHTING: RGB keyboard backlighting from below] [SOUND: ASMR mechanical switches mouse glides]"
+    ],
+    audioScenes: [
+      "[SFX: Game menu click electronic warp] [MUSIC: Atmospheric synth pad filtered intro] [DELIVERY: उत्साहित फुसफुसाहट, एक राज़ शेयर करते हुए] OK तो {premise} के बारे में वो चीज़ जिसके बारे में सचमुच कोई बात नहीं कर रहा है। मुझे यह गलती से प्रैक्टिस रेंज में मिला और जब एहसास हुआ तो मैं हँस पड़ा क्योंकि यह इतना अनफ़ेयर लगा।",
+      "[SFX: Headshot ding echo then kill confirm] [MUSIC: Trap beat drops 140 BPM] [DELIVERY: हाई-एनर्जी ब्रेकडाउन, तेज़ बोलना, गेमप्ले के साथ] इस प्ले को फ़्रेम बाय फ़्रेम देखिए। देखा क्रॉसहेयर पहले से ठीक वहाँ है जहाँ दुश्मन का सिर आने वाला है? वह लक नहीं है। वह {premise} एक्शन में है।",
+      "[SFX: Rapid mechanical keyboard switches] [MUSIC: Lo-fi study beats 85 BPM] [DELIVERY: ट्यूटोरियल एनर्जी, साफ़, मेथडिकल] यह मेरी एक्सेक्ट {premise} सेटिंग्स हैं। मैंने 2000+ घंटे हर वेरिएबल को फ़ाइन-ट्यून करने में बिताए — DPI, सेंसिटिविटी, ADS मल्टीप्लायर। हर नंबर, हर स्लाइडर यहाँ — और हर एक की वजह।",
+      "[SFX: Match start horn countdown] [MUSIC: Epic orchestral intro] [DELIVERY: गहरी एकाग्रता, धीमी आवाज़] वही मैप। वही स्किल रेटिंग। लेकिन इस बार कुछ अलग है। {PAUSE} इस बार मैं {premise} एडजस्टमेंट्स लगा रहा हूँ। देखिए पहला एंगेजमेंट। पोज़िशनिंग। कैसे पीक करता हूँ। कैसे कमिट करता हूँ।",
+      "[SFX: Rank-up sound with crowd cheering] [MUSIC: Triumphant orchestral swell] [DELIVERY: थका हुआ लेकिन उत्साहित, साँसे भारी, खुशी से चीखता हुआ] दो हफ़्तों की नॉन-स्टॉप {premise} प्रैक्टिस के बाद — 6 घंटे रोज़, ड्रिल्स, VOD एनालिसिस — यह हुआ। वह रैंक-अप साउंड जिसका पीछा कर रहा था। {PAUSE} रैंक मायने नहीं रखता। मायने रखता है कि सिस्टम काम करता है।",
+      "[SFX: Clutch moment music swell] [MUSIC: Intense pulsing matching heartbeat] [DELIVERY: लाइव कमेंट्री, तीव्रता बढ़ती हुई] यह क्षण। 1v3 सिचुएशन। प्रेशर चरम पर। {premise} पोज़िशनिंग फ़्रेमवर्क के बिना मैं 10 में से 9 बार हारता हूँ। लेकिन एक छोटी रीपोज़िशन — और सब बदल जाता है। {PAUSE} देखिए। क्लीन।",
+      "[SFX: Keyboard fades out room tone] [MUSIC: Ambient outro synth pad] [DELIVERY: शांत, रिफ़्लेक्टिव, पोस्ट-गेम] तो यह {premise} रूटीन है जो मुझे Gold से Diamond ले गया 7 हफ़्तों में। रातोंरात मैकेनिकली बेहतर होने से नहीं — ऑटोपायलट बंद करके इंटेंशन से खेलने से। {PAUSE} इसे 7 दिन ट्राई करें। फिर बताएँ आपकी रैंक।",
+      "[SFX: Discord notification voice note click] [MUSIC: Lo-fi electronic 90 BPM] [DELIVERY: दोस्ताना, वॉइस नोट जैसा] यो मैंने अभी {premise} सेशन खत्म किया और कुछ क्लिक हुआ। सच में क्लिक हुआ। वह एहसास जब एक मैकेनिक अचानक समझ आता है और यकीन नहीं होता कि पहले नहीं दिखा? {PAUSE} आज रात हुआ। तीन गेम्स लगातार। अलग गेम खेल रहा था।",
+      "[SFX: Game winning fanfare] [MUSIC: Victory music full orchestration] [DELIVERY: खुशी से पागल, हँसता हुआ] हाँ! {हँसते हुए} यकीन नहीं होता कि वह काम कर गया। वह {premise} प्ले जो मैं 3 हफ़्तों से प्रैक्टिस कर रहा था — मैंने उसे एक असली रैंक्ड गेम में क्लच सिचुएशन में पुल किया। {PAUSE} इसलिए हम प्रैक्टिस करते हैं। इसलिए हम ग्राइंड करते हैं।",
+      "[SFX: Game client closing click then silence] [MUSIC: Soft electronic outro fade] [DELIVERY: आराम से, तृप्त, साइन ऑफ़] आज के {premise} डीप डाइव के लिए बस इतना ही। मुझे और 20 घंटे VOD एनालिसिस करने हैं — लेकिन यह पहले आप तक पहुँचाना चाहता था। फ़्रेमवर्क इस्तेमाल करें। प्रोसेस पर भरोसा करें। और अगली बार मिलते हैं। {PAUSE} GG सबको।"
+    ]
+  },
+  lifestyle: {
+    hooks: [
+      "मैंने {premise} को 30 दिनों तक लगातार किया और हर एक दिन रिकॉर्ड किया — अच्छे दिन, बुरे दिन, वो पल जब छोड़ना चाहा — और वे सबक जिन्होंने नज़रिया बदल दिया।",
+      "एक {premise} आदत है जो हर सफल व्यक्ति में समान होती है — सीईओ से लेकर कलाकारों और एथलीटों तक — और यह वह नहीं है जो आप सोचते हैं। यह सरल है और किसी भी प्रोडक्टिविटी हैक से ज़्यादा कठिन है।",
+      "मैंने {premise} को 7 दिनों के लिए छोड़ दिया — एक एक्सपेरिमेंट के तौर पर — और परिणामों ने मेरी आदतों के बारे में इतना खुलासा किया कि मैंने अपनी पूरी रूटीन बदल दी।",
+      "ज़्यादातर लोग {premise} को उल्टा करते हैं — वे परिणाम पर फ़ोकस करते हैं जबकि उन्हें पहचान पर फ़ोकस करना चाहिए। मैंने 90 दिनों तक इस थ्योरी को टेस्ट किया — फ़र्क़ चौंकाने वाला था।",
+      "एक {premise} तरीका है जो प्राचीन दर्शन हजारों सालों से सिखा रहा है — और आधुनिक सेल्फ़-इम्प्रूवमेंट कल्चर ने इसे जटिलता में दबा दिया है। मैंने शोर हटाकर 3 सिद्धांत निकाले हैं जो असल में काम करते हैं।",
+      "मैंने सबसे पॉपुलर {premise} तरीकों को 60 दिनों में आपस में टेस्ट किया — मूड, एनर्जी, प्रोडक्टिविटी को रोज़ मापते हुए। विजेता ने मुझे चौंका दिया।",
+      "वह {premise} बदलाव जिसने मेरी ज़िंदगी पर सबसे बड़ा असर डाला — उसकी कीमत ज़ीरो रुपये थी और इसमें रोज़ 5 मिनट भी नहीं लगते थे। लेकिन इसे लागू करने के लिए मुझे आदतों के बारे में अपनी सोच पूरी तरह बदलनी पड़ी।",
+      "मैंने {premise} के उन सिद्धांतों को 30 दिनों तक जीया जो मैं आमतौर पर सिर्फ़ वीकेंड पर करता हूँ — पूरे समर्पण के साथ। जिस तरह से मैं अपनी रोज़ की ज़िंदगी देखता हूँ वह पूरी तरह बदल गई है।",
+      "सबसे बदलाव लाने वाली {premise} प्रैक्टिस ग्लैमरस या इंस्टाग्रामेबल नहीं है — लेकिन इसे लंबे समय तक करने पर यह चुपके से ज़िंदगी बदल देती है। यहाँ अनसैक्सी सच्चाई है।",
+      "मैं {premise} में 7 बार फेल हुआ इससे पहले कि वह टिका — और हर असफलता ने मुझे कुछ ज़रूरी सिखाया जो किसी किताब या कोर्स में नहीं था। यहाँ 7 सबक हैं और एक चीज़ जिसने आखिरकार काम करवाया।"
+    ],
+    visualScenes: [
+      "[SHOT: Aesthetic morning routine golden light] सुबह की दिनचर्या — सुनहरी धूप खिड़कियों से आती है। व्यक्ति धीरे से उठता है, खिंचता है, एक पल की शांति लेता है। [CAMERA: Gimbal glide smooth observational] [LIGHTING: Golden hour warm directional] [COLOR: Warm tones amber gold filmic]",
+      "[SHOT: Farmers market authentic interaction] किसान बाज़ार में चलता व्यक्ति — ताज़ी सब्ज़ियाँ चुनता है, किसान से बात करता है। [CAMERA: Handheld documentary-style] [LIGHTING: Natural outdoor then warm kitchen] [COLOR: Vibrant natural produce colors]",
+      "[SHOT: Cinematic bedroom morning stillness] मिनिमलिस्ट बेडरूम का वाइड शॉट — सफ़ेद चादरें, खिड़की से आती हवा, दीवारों पर धूप के पैटर्न। [CAMERA: Locked-off wide then slow push] [LIGHTING: Soft diffused morning through sheers]",
+      "[SHOT: Desk workspace productive morning] व्यवस्थित डेस्क — जर्नल खुला है, कॉफ़ी, पौधा, एक किताब। हाथ लिख रहे हैं फिर ठहरते हैं। [CAMERA: Crane down for flat lay] [LIGHTING: Natural window light changing] [TRANSITION: Time-lapse of morning passing]",
+      "[SHOT: Trying something new vulnerable moment] {premise} को पहली बार आज़माता व्यक्ति — असली संघर्ष, हिचकिचाहट। [CAMERA: Handheld close capturing micro-expressions] [LIGHTING: Natural available keeping it real] [TRANSITION: Struggle transforms into breakthrough smile]",
+      "[SHOT: Nature yoga meditation outdoors] प्राकृतिक सेटिंग में योग — झील के किनारे, जंगल में, सूर्यास्त पर। [CAMERA: Wide establishing then medium] [LIGHTING: Golden hour even diffused] [TRANSITION: Practice ends with breath and smile]",
+      "[SHOT: Cozy evening routine wind-down] शाम की दिनचर्या — हर्बल चाय, मोमबत्ती, आरामदायक कुर्सी, किताब। [CAMERA: Intimate close of details] [LIGHTING: Warm lamplight pools of gold] [COLOR: Deep warm tones amber]",
+      "[SHOT: Walking in the city contemplative] गोल्डन आवर में शहर में सैर — मोबाइल हाथ में नहीं, बस वर्तमान में। [CAMERA: Third-person tracking] [LIGHTING: Golden to blue hour] [TRANSITION: Walk ends at favourite quiet spot]",
+      "[SHOT: Creative practice flow state] क्रिएटिव काम में तल्लीनता — पेंटिंग, लिखाई, संगीत। [CAMERA: Observational without interfering] [TRANSITION: Session ends with satisfied nod] [SOUND: Sounds of the creative process]",
+      "[SHOT: Rainy day cozy interior] खिड़की पर बारिश — अंदर मोमबत्ती, चाय, किताब, पास में बिल्ली। [CAMERA: Static observing fixed position] [LIGHTING: Overcast light through rain vs warm lamp] [COLOR: Cool blue-grey outside warm amber inside]"
+    ],
+    audioScenes: [
+      "[SFX: Soft alarm birds outside gentle morning] [MUSIC: Acoustic fingerpicked 72 BPM] [DELIVERY: सुबह की आवाज़, थोड़ी कर्कश, रियल, सुबह 7 बजे वाली ऊर्जा] {premise} चैलेंज के दिन 1 की सुबह। ईमानदार रहूँ — मैं उत्साहित नहीं हूँ। हर चीज़ मुझे बिस्तर में रहने को कह रही है। लेकिन यही इसकी वजह है। असुविधा ही संकेत है कि यह मायने रखता है।",
+      "[SFX: Coffee pouring soft ambient] [MUSIC: Lo-fi morning playlist 78 BPM] [DELIVERY: विचारशील, दोस्त से बात करते हुए] {premise} के बारे में वो चीज़ जिसके लिए कोई आपको तैयार नहीं करता — वह शारीरिक बदलाव नहीं है। वह मानसिक बदलाव है। जिस तरह से आप उन चीज़ों को नोटिस करने लगते हैं जिन्हें आप पहले इग्नोर करते थे। वह शांत आवाज़ जो हर दिन कहती है — जारी रखो। वहीं असली बदलाव है।",
+      "[SFX: Journal pages rustling soft pen] [MUSIC: Ambient piano simple progression] [DELIVERY: डायरी जैसा, अंतरंग, सोचते हुए] {premise} का दिन 14। कुछ बदला है। ठीक से नहीं बता सकता कब हुआ — कोई नाटकीय क्षण नहीं था। लेकिन मैंने पाया कि मैं इस प्रैक्टिस का आनंद ले रहा था। सिर्फ़ परिणाम नहीं — बल्कि रोज़ करना। {PAUSE} दो हफ़्ते पहले अगर कोई कहता तो हँस देता।",
+      "[SFX: Deep exhale birds chirping outdoor peace] [MUSIC: Fingerpicked acoustic 80 BPM] [DELIVERY: गर्मजोशी भरा, आवाज़ में मुस्कान] {premise} का सबसे अच्छा हिस्सा? इसने मुझे धीमा होने पर मजबूर किया। ऐसी दुनिया में जो हर पल आपका ध्यान चाहती है — कुछ ऐसा होना जो आपको वर्तमान में रहने को कहे, अनमोल है। प्रोडक्टिव होना नहीं — प्रेज़ेंट होना। फ़र्क़ है, और {premise} ने मुझे वह सिखाया।",
+      "[SFX: Laughter captured in voice] [MUSIC: Upbeat acoustic bright hopeful] [DELIVERY: खिलखिलाता, गर्मजोशी भरा, हैरानी] मैंने आज पाया कि मैं {premise} का सच में आनंद ले रहा हूँ। जैसे सच में उम्मीद से देखना। कब हुआ यह? कब यह 'करना चाहिए' से 'करना चाहता हूँ' बन गया? {PAUSE} मुझे लगता है यही वह पल था जब सब कुछ बदला।",
+      "[SFX: Rain on window cozy room ambiance] [MUSIC: Ambient electronic warm pads] [DELIVERY: शांत, ईमानदार, बिना सजावट] मैं यह नहीं कह रहा कि {premise} आपकी ज़िंदगी ठीक कर देगा। यह हास्यास्पद वादा है। लेकिन मैं यह कह रहा हूँ कि यह एक चीज़ है जो मैंने 30 दिनों तक लगातार की। ऐसी दुनिया में जहाँ मैं पौधा भी नहीं जीवित रख सकता — यह कुछ कहता है। {PAUSE} और शायद यही काफ़ी है।",
+      "[SFX: Evening wind chimes warm outro] [MUSIC: Acoustic gentle guitar fade 68 BPM] [DELIVERY: तृप्त, कृतज्ञ, विदाई] {premise} के 30 दिन। एक चैलेंज से शुरू हुआ जो अब ज़िंदगी का हिस्सा है। क्योंकि कहीं दिन 17 के आसपास यह प्रैक्टिस मेरी पहचान बन गई। कुछ जो मैं करता हूँ नहीं — कुछ जो मैं हूँ। {PAUSE} और वही एकमात्र बदलाव है जो टिकता है।",
+      "[SFX: Pages of book turning soft rhythmic] [MUSIC: Classical guitar intimate solo] [DELIVERY: विचारशील, शब्दों को सावधानी से चुनते हुए] मैं सोच रहा था कि {premise} क्यों काम करता है जब सेल्फ़-इम्प्रूवमेंट के दूसरे प्रयास फेल हो जाते हैं। और मेरा मानना है कि यह आपको कोई और बनने के लिए नहीं कहता। यह कहता है कि आप जो पहले से हैं — उसके और अधिक बनें। शोर हटाएँ, दिखावा हटाएँ, चाहिए हटाएँ — बस बने रहें। {PAUSE} यह डरावना भी है और मुक्त करने वाला भी।",
+      "[SFX: Footsteps on wood settling into chair] [MUSIC: Minimal ambient spacious 60 BPM] [DELIVERY: शाम की ऊर्जा, थका हुआ लेकिन तृप्त] दिन 30 खत्म हुआ। मैं यहाँ बैठा लिख रहा हूँ और कोई नाटकीय बदलाव महसूस नहीं कर रहा। कोई ट्रांसफ़ॉर्मेशन मोंटाज नहीं। बस एक शांत एहसास — एक पूरे महीने खुद से किए वादे को निभाने का। {PAUSE} और ईमानदारी से? वह शांत एहसास किसी भी नाटकीय बदलाव से ज़्यादा कीमती है।",
+      "[SFX: Candle being lit gentle flicker] [MUSIC: Soft piano strings hopeful intimate] [DELIVERY: दीपक की रोशनी में डायरी लिखते हुए] अगर {premise} ने मुझे एक चीज़ सिखाई है तो वह यह है — जो व्यक्ति आप बनना चाहते हैं वो पहले से आपके अंदर मौजूद है। बनाया जाना बाकी नहीं है — खोजा जाना बाकी है। और {premise} का रोज़ का अभ्यास एक नया आप नहीं बना रहा है। यह वह सब हटा रहा है जो असली आपको छिपाए हुए है। {PAUSE} और उसके लिए हर दिन उठना इसके लायक़ है।"
+    ]
+  }
+};
+
+const GENRE_MODIFIERS = {
+  'hyper-cut': {
+    pace: 'rapid-fire cuts every 1.5-2 seconds, aggressive transitions, bold kinetic text overlays, speed ramps',
+    tone: 'urgent, high-energy, confrontational, pattern-interrupt driven',
+    audioStyle: 'fast delivery, staccato phrasing, sound design heavy, minimal silence, constant sensory input',
+    beatStructure: 'Hook (0-4s) -> Problem (4-8s) -> Twist (8-12s) -> Solution (12-18s) -> Proof (18-24s) -> CTA (24-30s)',
+    visualRhythm: 'maximum 3 shots per scene, whip pans between setups, crash zooms on emphasis points'
+  },
+  'cinematic': {
+    pace: 'slow dissolves every 4-5 seconds, wide establishing shots, deliberate pacing, emotional beats',
+    tone: 'dramatic, emotional, inspirational, contemplative with moments of intensity',
+    audioStyle: 'measured delivery, rich voice, ambient soundscape, music-driven emotional arcs',
+    beatStructure: 'Mood (0-6s) -> Context (6-12s) -> Tension (12-18s) -> Climax (18-24s) -> Resolution (24-30s)',
+    visualRhythm: 'longer takes 4-6s, slow push/pull, golden hour lighting, intentional negative space'
+  },
+  'storytime': {
+    pace: 'natural rhythm, conversational edits, relatable timing, authenticity over polish',
+    tone: 'intimate, vulnerable, engaging, like a friend sharing a personal story',
+    audioStyle: 'conversational tone, natural pauses, authentic delivery, unfiltered reactions',
+    beatStructure: 'Setup (0-5s) -> Tension (5-12s) -> Pivot (12-18s) -> Lesson (18-25s) -> Takeaway (25-30s)',
+    visualRhythm: 'handheld intimacy, direct eye contact, B-roll cutaways for emphasis, warm imperfect lighting'
+  },
+  'green-screen': {
+    pace: 'dynamic zoom cuts, overlay graphics, meme integration, rapid subject changes',
+    tone: 'edgy, commentary-driven, opinionated, humorous with sharp takes',
+    audioStyle: 'direct address, comedic timing, zoomer cadence, exaggerated reactions',
+    beatStructure: 'Hot Take (0-4s) -> Context (4-10s) -> Example (10-18s) -> Callback (18-24s) -> Punchline (24-30s)',
+    visualRhythm: 'green screen with reactive backgrounds, zooms on emphasis, meme overlays, split screen reactions'
+  },
+  'pov': {
+    pace: 'immersive handheld, point-of-view framing, reactive cuts to POV, first-person urgency',
+    tone: 'first-person, experiential, raw, intimate as if the viewer is living the experience',
+    audioStyle: 'internal monologue, ASMR-leaning, intimate whisper, direct inner thoughts',
+    beatStructure: 'Immersion (0-5s) -> Discovery (5-12s) -> Reaction (12-18s) -> Reflection (18-25s) -> Close (25-30s)',
+    visualRhythm: 'continuous POV shots, natural head movement, hands visible in frame, real-environment lighting'
+  }
+};
+
+
+
+// ========================================================================
+// PRODUCTION ENRICHMENT DATA
+// ========================================================================
+const SHOT_TYPES = [
+  'ECU (Extreme Close-Up)', 'CU (Close-Up)', 'MCU (Medium Close-Up)',
+  'MS (Medium Shot)', 'MLS (Medium Long Shot)', 'WS (Wide Shot)',
+  'EWS (Extreme Wide Shot)', 'POV (Point of View)', 'Over-the-Shoulder',
+  'Dutch Angle', 'Birds-Eye Top Down', 'Low Angle Hero Shot',
+  'Rack Focus Pull', 'Macro Detail Shot', 'Two-Shot'
+];
+
+const CAMERA_MOVEMENTS = [
+  'Static locked-off tripod', 'Slow push in (dolly)', 'Slow pull out (dolly zoom)',
+  'Gimbal glide left-to-right', 'Handheld subtle sway', 'Whip pan to subject',
+  'Tilt down revealing scene', 'Crane up establishing', 'Steadicam following subject',
+  'Slider lateral tracking', 'Zoom crash in (post)', 'Circle strafe around subject'
+];
+
+const TRANSITIONS = [
+  'Hard cut (no transition)', 'Match cut on action', 'J-cut audio leads video',
+  'L-cut video leads audio', 'Dissolve 0.5s', 'Whip pan blur transition',
+  'Zoom burst transition', 'Glitch displacement map', 'Light leak wipe',
+  'Spin transition 180 degree', 'Slide reveal left-to-right', 'Morph cut same subject'
+];
+
+const MUSIC_CUES = [
+  'Low 808 bass drone tension builder', 'Upbeat lo-fi groove 90 BPM',
+  'Cinematic orchestral swell strings brass', 'Phonk beat aggressive distorted bass',
+  'Ambient synth pad wide stereo slow modulation', 'Minimal trap hi-hats building energy',
+  'Deep house groove 120 BPM filtered intro', 'Acoustic guitar fingerpicking intimate',
+  'Retro synthwave arpeggiated leads gated reverb', 'Drill beat heavy 808s fast hats',
+  'Cinematic riser plus impact hit', 'Soft ambient drone evolving textures'
+];
+
+const DELIVERY_NOTES = [
+  'Whisper-close to mic ASMR intimacy then sudden energy spike',
+  'Conversational natural pace with intentional pauses after key words',
+  'Machine-gun delivery rapid-fire syllables no breaths between phrases',
+  'Slow measured cadence pause 1.5s after every period for gravity',
+  'Upbeat energetic smile in voice slight pitch variation for engagement',
+  'Serious authoritative tone drop pitch at end of sentences for finality',
+  'Curiosity-driven rise in pitch at end of sentences slight breathlessness',
+  'Deadpan delivery contrasting with chaotic visuals comedic irony',
+  'Emotional vulnerable crack in voice at the emotional peak',
+  'Fast-talking educator clear enunciation rhythmic phrasing',
+  'Aggressive confrontational almost shouting over the beat drop',
+  'Storyteller cadence varying pace character voices for different POVs'
+];
+
+const LIGHTING_NOTES = [
+  'Low-key single key source high contrast ratio', 'Soft diffused natural window light',
+  'Golden hour warm backlight with lens flare', 'RGB ambient screen glow only source',
+  'Three-point classic interview setup', 'Dramatic chiaroscuro deep shadows',
+  'Top-down soft diffusion even clean', 'Hard directional cross-light texture emphasis',
+  'Motivated practical lamp light warm intimate', 'Harsh fluorescent cold clinical unflattering'
+];
+
+const COLOR_NOTES = [
+  'Desaturated teal shadows warm golden highlights', 'Warm amber grade deep blue shadows',
+  'Clean slightly desaturated wealthy minimalist aesthetic', 'Neon cyan data points deep navy background',
+  'Warm filmic halation in highlights subtle orange teal', 'Monochrome blue with deep crushed blacks',
+  'Vibrant saturated game-ready with cinematic LUT', 'Neutral true-to-life accurate colour reproduction',
+  'Cool morning tones blue grey soft white pre-dawn', 'Deep warm tones amber gold brown cozy evening'
+];
+
+
+// ========================================================================
+// AI RESPONSE ENGINE
+// ========================================================================
+
+function generateMockResponse(params) {
+  const { niche, genre, duration, premise } = params;
+  const nicheData = AI_TEMPLATES[niche] || AI_TEMPLATES.finance;
+  const genreMod = GENRE_MODIFIERS[genre] || GENRE_MODIFIERS['hyper-cut'];
+  const numScenes = duration <= 15 ? 5 : duration <= 30 ? 9 : 17;
+  const secsPerScene = duration / numScenes;
+
+  const selectedHook = nicheData.hooks[Math.floor(Math.random() * nicheData.hooks.length)].replace('{premise}', premise || niche);
+  const hookScore = Math.floor(70 + Math.random() * 25);
+
+  const musicRecs = [
+    'Lo-fi hip hop (85 BPM) — warm vinyl texture, sampled piano',
+    'Phonk beat (140 BPM) — aggressive 808s, distorted bass, fast hats',
+    'Cinematic orchestral — strings building to crescendo with tympani',
+    'Deep house (120 BPM) — filtered intro, sidechained pads, driving bassline',
+    'Acoustic folk (90 BPM) — fingerpicked guitar, soft percussion, intimate',
+    'Retro synthwave — arpeggiated Juno leads, gated reverb snares, 128 BPM',
+    'Minimal ambient drone — evolving pad textures, no percussion, spacious',
+    'Upbeat indie pop (110 BPM) — bright guitars, driving rhythm, feel-good energy'
+  ];
+
+  const hashtags = [
+    '#' + (niche === 'finance' ? 'personalfinance' : niche === 'tech' ? 'aitools' : niche === 'fitness' ? 'fitness' : niche === 'd2c' ? 'productreview' : niche === 'gaming' ? 'gaming' : 'selfimprovement'),
+    '#' + (niche === 'finance' ? 'wealthbuilding' : niche === 'tech' ? 'productivityhacks' : niche === 'fitness' ? 'workoutmotivation' : niche === 'd2c' ? 'amazonfinds' : niche === 'gaming' ? 'gamingtips' : 'mindfulness'),
+    '#' + (niche === 'finance' ? 'moneytips' : niche === 'tech' ? 'futureofwork' : niche === 'fitness' ? 'transformation' : niche === 'd2c' ? 'dupealert' : niche === 'gaming' ? 'proplayer' : 'morningroutine'),
+    '#viralvideo', '#contentcreator', '#shortformcontent', '#scriptwriting'
+  ];
+
+  
+  const chatText = '**' + genreMod.tone + '** स्क्रिप्ट तैयार है — **' + niche + '** (' + duration + 's | ' + genre + ').\n\n' +
+    '**रणनीति समीक्षा**\n' +
+    'आपका आइडिया: "' + (premise || '(जेनेरिक ' + niche + ' कॉन्सेप्ट)') + '"\n' +
+    'ऑप्टिमाइज़्ड हुक: "' + selectedHook.substring(0, 80) + '..."\n' +
+    'हुक स्कोर: **' + hookScore + '%** (लक्ष्य: 70%+)\n' +
+    'पैटर्न-इंटरप्ट लागू किया गया। कॉर्पोरेट इंट्रो हटाए गए। पहले 3 सेकंड में पीक रिटेंशन।\n\n' +
+    '**रिटेंशन आर्किटेक्चर**\n' +
+    'दृश्य: **' + numScenes + '** सीन ~' + Math.round(secsPerScene) + ' सेकंड प्रत्येक\n' +
+    'बीट स्ट्रक्चर: ' + genreMod.beatStructure + '\n' +
+    (numScenes >= 9 ? 'मिड-रोल ट्विस्ट ~40% मार्क पर — 70% व्यूअर ड्रॉप-ऑफ के ख़िलाफ़।\n' : '') +
+    'पेसिंग: ' + genreMod.pace + '\n\n' +
+    '**प्रोडक्शन नोट्स**\n' +
+    'ऑडियो स्टाइल: ' + genreMod.audioStyle + '\n' +
+    'विज़ुअल रिदम: ' + genreMod.visualRhythm + '\n' +
+    'सुझाया गया संगीत: ' + musicRecs[Math.floor(Math.random() * musicRecs.length)] + '\n\n' +
+    '**सुझाए गए हैशटैग**\n' +
+    hashtags.slice(0, 4).join(' ') + '\n\n' +
+    '**नीचे**: एडिटेबल सीन कार्ड्स — सभी प्रोडक्शन नोट्स के साथ। किसी भी सीन पर क्लिक करें और प्रोडक्शन ब्रिज में मैचिंग एसेट्स और A/B हुक वेरिएंट देखें।';
+
+
+  const scenes = [];
+  for (let i = 0; i < numScenes; i++) {
+    const startSec = Math.round(i * secsPerScene);
+    const endSec = Math.round((i + 1) * secsPerScene);
+    const timestamp = formatTime(startSec) + '-' + formatTime(endSec);
+
+    const visualIndex = i % nicheData.visualScenes.length;
+    const audioIndex = i % nicheData.audioScenes.length;
+    let visual = nicheData.visualScenes[visualIndex].replace(/{premise}/g, premise || niche);
+    let audio = nicheData.audioScenes[audioIndex].replace(/{premise}/g, premise || niche);
+
+    // Enrich with production elements
+    const enrichmentIndex = i % 5;
+    visual += ' [ENRICHMENT: ' + SHOT_TYPES[i % SHOT_TYPES.length] + ' | ' + CAMERA_MOVEMENTS[i % CAMERA_MOVEMENTS.length] + ' | ' + LIGHTING_NOTES[i % LIGHTING_NOTES.length] + ' | ' + COLOR_NOTES[i % COLOR_NOTES.length] + ' | Transition: ' + TRANSITIONS[i % TRANSITIONS.length] + ']';
+    audio += ' [ENRICHMENT: Music — ' + MUSIC_CUES[i % MUSIC_CUES.length] + ' | Delivery — ' + DELIVERY_NOTES[i % DELIVERY_NOTES.length] + ']';
+
+    // Genre-specific additions
+    const genreAdditions = {
+      'hyper-cut': ' [HYPER-CUT: rapid-fire edit, 3 visual cuts in this scene, text overlay slam]',
+      'cinematic': ' [CINEMATIC: slow push zoom, ambient audio bed, 24fps, anamorphic aspect ratio]',
+      'storytime': ' [STORYTIME: direct eye contact, conversational tone, natural hand gestures, relatable framing]',
+      'green-screen': ' [GREEN SCREEN: reactive background video, meme overlay at key word, zoom on punchline]',
+      'pov': ' [POV: immersive first-person, natural head movement, hands visible in scene, real ambient audio]'
+    };
+    if (genreAdditions[genre]) {
+      if (i === 0) visual += genreAdditions[genre];
+      if (i === Math.floor(numScenes / 2)) audio += genreAdditions[genre].replace('CINEMATIC:', 'MID-ROLL TWIST:');
+    }
+
+    const tagPool = [
+      ['stock-footage', 'text-overlay', 'motion-graphics'],
+      ['b-roll', 'close-up', 'slow-motion'],
+      ['screen-recording', 'ui-mockup', 'transition-effect'],
+      ['product-shot', 'flat-lay', 'lifestyle'],
+      ['reaction', 'split-screen', 'comparison'],
+      ['aerial', 'time-lapse', 'cinematic-shot'],
+      ['talking-head', 'voiceover', 'captions'],
+      ['animation', 'infographic', 'data-visualization']
+    ];
+    const tags = tagPool[i % tagPool.length].concat([niche + '-' + genre]);
+
+    const stateId = 'scene-' + (state.sceneCounter++);
+    scenes.push({
+      id: stateId,
+      timestamp: timestamp,
+      visual: visual,
+      audio: audio,
+      tags: tags,
+      startSec: startSec,
+      endSec: endSec,
+      shotType: SHOT_TYPES[i % SHOT_TYPES.length],
+      cameraMovement: CAMERA_MOVEMENTS[i % CAMERA_MOVEMENTS.length],
+      transition: TRANSITIONS[i % TRANSITIONS.length],
+      musicCue: MUSIC_CUES[i % MUSIC_CUES.length],
+      deliveryNote: DELIVERY_NOTES[i % DELIVERY_NOTES.length]
+    });
+  }
+  return { chatText: chatText, scenes: scenes };
+}
+
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+// ========================================================================
+// RENDER FUNCTIONS
+// ========================================================================
+
+function renderChat() {
+  const container = document.getElementById('chatMessages');
+  container.innerHTML = state.messages.map(msg => {
+    if (msg.role === 'user') {
+      return `<div class="flex justify-end">
+        <div class="chat-bubble-user p-3 max-w-[85%]">
+          <p class="text-xs leading-relaxed">${escapeHtml(msg.text)}</p>
+        </div>
+      </div>`;
+    } else {
+      return `<div class="chat-bubble-ai p-3.5">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-5 h-5 rounded-full bg-violet-600/20 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-3 h-3 text-violet-400"></i>
+          </div>
+          <span class="text-[11px] font-semibold text-violet-400">AI Scriptwriter</span>
+        </div>
+        <div class="text-xs text-zinc-300 leading-relaxed prose prose-invert prose-xs">${renderMarkdown(msg.text)}</div>
+      </div>`;
+    }
+  }).join('');
+  container.scrollTop = container.scrollHeight;
+  lucide.createIcons();
+}
+
+function renderMarkdown(text) {
+  return text
+    .split('\n').filter(Boolean).map(line => {
+      if (line.startsWith('**') && line.endsWith('**')) {
+        return `<p class="font-semibold text-zinc-100 mt-3 mb-1.5">${line.replace(/\*\*(.*?)\*\*/g, '<span class="text-violet-300">$1</span>')}</p>`;
+      }
+      if (line.match(/^\d+\.\s/)) {
+        return `<p class="flex gap-2 text-zinc-300 ml-2"><span class="text-violet-400 shrink-0">•</span><span>${line.replace(/^\d+\.\s*/, '')}</span></p>`;
+      }
+      if (line.startsWith('- ')) {
+        return `<p class="flex gap-2 text-zinc-300 ml-2"><span class="text-emerald-400 shrink-0">–</span><span>${line.slice(2)}</span></p>`;
+      }
+      return `<p class="mb-0.5">${line.replace(/\*\*(.*?)\*\*/g, '<strong class="text-zinc-100">$1</strong>')}</p>`;
+    }).join('');
+}
+
+
+function renderScenes() {
+  const container = document.getElementById('sceneContainer');
+  const sceneCount = document.getElementById('sceneCount');
+  if (!state.scenes.length) {
+    container.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-center px-8"><div class="w-14 h-14 rounded-2xl bg-zinc-800/60 flex items-center justify-center mb-4"><i data-lucide="film" class="w-6 h-6 text-zinc-600"></i></div><p class="text-sm font-medium text-zinc-400 mb-1">अभी तक कोई स्क्रिप्ट नहीं बनी</p><p class="text-xs text-zinc-600 max-w-sm">बाएँ पैनल में अपने पैरामीटर्स सेट करें और प्रोडक्शन-रेडी स्क्रिप्ट बनाने के लिए "जनरेट" पर क्लिक करें।</p></div>';
+    sceneCount.textContent = 'अभी कोई सीन नहीं';
+    lucide.createIcons();
+    return;
+  }
+  sceneCount.textContent = state.scenes.length + ' scenes ' + state.params.duration + 's';
+
+  container.innerHTML = state.scenes.map(function(scene) {
+    var isActive = state.activeSceneId === scene.id;
+    var sceneNum = state.scenes.indexOf(scene) + 1;
+    var durationStr = (scene.endSec - scene.startSec) + 's';
+
+    // Build production badges
+    var badges = '';
+    if (scene.shotType) badges += '<span class="badge-production" style="background:rgba(6,182,212,0.1);color:#22d3ee;border-color:rgba(6,182,212,0.2)"><i data-lucide="camera" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.shotType) + '</span> ';
+    if (scene.cameraMovement) badges += '<span class="badge-production" style="background:rgba(245,158,11,0.1);color:#fbbf24;border-color:rgba(245,158,11,0.2)"><i data-lucide="move" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.cameraMovement) + '</span> ';
+    if (scene.transition) badges += '<span class="badge-production" style="background:rgba(244,63,94,0.1);color:#fb7185;border-color:rgba(244,63,94,0.2)"><i data-lucide="arrow-right-left" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.transition) + '</span> ';
+    if (scene.musicCue) badges += '<span class="badge-production" style="background:rgba(124,58,237,0.1);color:#a78bfa;border-color:rgba(124,58,237,0.2)"><i data-lucide="music" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.musicCue.substring(0, 40)) + '</span> ';
+    if (scene.deliveryNote) badges += '<span class="badge-production" style="background:rgba(16,185,129,0.1);color:#34d399;border-color:rgba(16,185,129,0.2)"><i data-lucide="mic" class="w-2.5 h-2.5"></i> ' + escapeHtml(scene.deliveryNote.substring(0, 40)) + '</span> ';
+
+    return '<div id="' + scene.id + '" class="scene-card glass rounded-xl p-4 cursor-pointer transition-all duration-200 ' + (isActive ? 'scene-active' : 'hover:border-zinc-700/60') + '" onclick="setActiveScene(\'' + scene.id + '\')">' +
+      '<div class="flex items-center justify-between mb-2">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="text-[10px] font-mono font-semibold bg-violet-600/15 text-violet-400 px-2 py-0.5 rounded-md border border-violet-600/20">' + scene.timestamp + '</span>' +
+          '<span class="text-[10px] text-zinc-500">Scene ' + sceneNum + '</span>' +
+          '<span class="text-[10px] text-zinc-600 bg-zinc-800/60 px-1.5 py-0.5 rounded">' + durationStr + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="flex flex-wrap gap-1.5 mb-3">' + badges + '</div>' +
+      '<div class="space-y-2.5">' +
+        '<div>' +
+          '<label class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i data-lucide="eye" class="w-3 h-3"></i> विज़ुअल निर्देशन</label>' +
+          '<textarea rows="3" class="w-full bg-zinc-800/40 border border-zinc-700/40 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-300 leading-relaxed resize-none transition-all" onfocus="setActiveScene(\'' + scene.id + '\')" oninput="updateSceneField(\'' + scene.id + '\', \'visual\', this.value)">' + escapeHtml(scene.visual) + '</textarea>' +
+        '</div>' +
+        '<div>' +
+          '<label class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i data-lucide="mic" class="w-3 h-3"></i> ऑडियो / डायलॉग</label>' +
+          '<textarea rows="3" class="w-full bg-zinc-800/40 border border-zinc-700/40 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-300 leading-relaxed resize-none transition-all" onfocus="setActiveScene(\'' + scene.id + '\')" oninput="updateSceneField(\'' + scene.id + '\', \'audio\', this.value)">' + escapeHtml(scene.audio) + '</textarea>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-1.5 mt-1">' +
+          scene.tags.map(function(tag, ti) {
+            var tagColors = ['', 'emerald', 'cyan', 'amber', 'rose'];
+            var colorClass = tagColors[ti % tagColors.length] ? 'tag-pill-' + tagColors[ti % tagColors.length] : '';
+            return '<span class="tag-pill ' + colorClass + '">' + tag + '</span>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  lucide.createIcons();
+}
+
+
+
+function renderRightPanel() {
+  var activeScene = state.scenes.find(function(s) { return s.id === state.activeSceneId; });
+  var badge = document.getElementById('activeSceneBadge');
+  var assetGrid = document.getElementById('assetGrid');
+  var assetTags = document.getElementById('assetTags');
+  var abContainer = document.getElementById('abHookContainer');
+  var prodNotes = document.getElementById('productionNotesContent');
+
+  if (!activeScene) {
+    badge.textContent = 'No scene selected';
+    assetGrid.innerHTML = '<div class="asset-thumb bg-zinc-800/60 flex flex-col items-center justify-center text-zinc-600 col-span-2" style="aspect-ratio:auto;min-height:80px"><i data-lucide="video" class="w-5 h-5 mb-1"></i><span class="text-[10px]">Select a scene to see assets</span></div>';
+    assetTags.innerHTML = '<span class="text-[10px] text-zinc-600">No tags available</span>';
+    abContainer.innerHTML = '<div class="hook-card bg-zinc-800/30 rounded-lg px-3 py-2.5"><div class="flex items-center gap-2 mb-1"><span class="text-[10px] font-bold text-violet-400">Variant A</span><span class="text-[9px] text-zinc-600 bg-zinc-800/80 px-1.5 py-0.5 rounded">0:00</span></div><p class="text-[11px] text-zinc-400 leading-relaxed">Generate a script to see 5 A/B hook variants.</p></div>';
+    if (prodNotes) {
+      prodNotes.innerHTML = '<div class="production-note"><div class="production-note-label">Camera Setup</div><div class="production-note-value text-zinc-600">Select a scene to see production notes.</div></div>';
+    }
+    lucide.createIcons();
+    return;
+  }
+
+  badge.textContent = activeScene.timestamp + ' Scene ' + (state.scenes.indexOf(activeScene) + 1);
+
+  // प्रोडक्शन नोट्स
+  if (prodNotes) {
+    prodNotes.innerHTML =
+      '<div class="production-note"><div class="production-note-label">शॉट टाइप</div><div class="production-note-value">' + escapeHtml(activeScene.shotType || 'Standard') + '</div></div>' +
+      '<div class="production-note"><div class="production-note-label">कैमरा मूवमेंट</div><div class="production-note-value">' + escapeHtml(activeScene.cameraMovement || 'Static') + '</div></div>' +
+      '<div class="production-note"><div class="production-note-label">Transition</div><div class="production-note-value">' + escapeHtml(activeScene.transition || 'Hard cut') + '</div></div>' +
+      '<div class="production-note"><div class="production-note-label">म्यूज़िक क्यू</div><div class="production-note-value">' + escapeHtml(activeScene.musicCue || 'Ambient') + '</div></div>' +
+      '<div class="production-note"><div class="production-note-label">डिलीवरी स्टाइल</div><div class="production-note-value">' + escapeHtml(activeScene.deliveryNote || 'Natural') + '</div></div>';
+  }
+
+  // एसेट सुझाव
+  var assetMap = {
+    'stock-footage': { label: 'Stock City Timelapse', color: 'bg-zinc-700' },
+    'text-overlay': { label: 'Kinetic Text Pack', color: 'bg-zinc-700/80' },
+    'motion-graphics': { label: 'Motion GFX Kit', color: 'bg-zinc-700' },
+    'b-roll': { label: 'Urban B-Roll Pack', color: 'bg-zinc-700' },
+    'close-up': { label: 'Detail Macro Shots', color: 'bg-zinc-700' },
+    'slow-motion': { label: 'Slow Mo Highlights', color: 'bg-zinc-700' },
+    'screen-recording': { label: 'UI Screen Capture', color: 'bg-zinc-700/80' },
+    'ui-mockup': { label: 'App Mockup Kit', color: 'bg-zinc-700/80' },
+    'transition-effect': { label: 'Transition FX Pack', color: 'bg-zinc-700' },
+    'product-shot': { label: 'Product 360 Spin', color: 'bg-zinc-700' },
+    'flat-lay': { label: 'Flat Lay Compositions', color: 'bg-zinc-700' },
+    'lifestyle': { label: 'Lifestyle Cutaways', color: 'bg-zinc-700' },
+    'reaction': { label: 'Reaction Pack Vol 2', color: 'bg-zinc-700' },
+    'split-screen': { label: 'Split Screen Kit', color: 'bg-zinc-700/80' },
+    'comparison': { label: 'Comparison Slider', color: 'bg-zinc-700' },
+    'aerial': { label: 'Drone Aerial Collection', color: 'bg-zinc-700' },
+    'time-lapse': { label: 'Time-Lapse Library', color: 'bg-zinc-700' },
+    'cinematic-shot': { label: 'Cinematic LUT Bundle', color: 'bg-zinc-700' },
+    'talking-head': { label: 'Talking Head Backgrounds', color: 'bg-zinc-700' },
+    'voiceover': { label: 'VO Studio Presets', color: 'bg-zinc-700' },
+    'captions': { label: 'Caption Animation Kit', color: 'bg-zinc-700/80' },
+    'animation': { label: '2D Animation Suite', color: 'bg-zinc-700' },
+    'infographic': { label: 'Info Chart Builder', color: 'bg-zinc-700/80' },
+    'data-visualization': { label: 'Data Viz Pro Pack', color: 'bg-zinc-700/80' }
+  };
+
+  var sceneAssets = activeScene.tags.slice(0, 4);
+  var icons = ['video', 'image', 'film', 'camera'];
+  assetGrid.innerHTML = sceneAssets.map(function(tag, i) {
+    var asset = assetMap[tag] || { label: tag, color: 'bg-zinc-700' };
+    var icons = ['video', 'image', 'film', 'camera'];
+    return '<div class="asset-thumb ' + asset.color + ' flex flex-col items-center justify-center" style="overflow:hidden">' +
+      '<i data-lucide="' + icons[i % icons.length] + '" class="w-5 h-5 text-zinc-400 mb-1"></i>' +
+      '<span class="text-[10px] text-zinc-400 font-medium">' + asset.label + '</span>' +
+      '<span class="text-[9px] text-zinc-600 mt-0.5">00:' + String(i + 3).padStart(2, '0') + '</span>' +
+    '</div>';
+  }).join('');
+
+  var colorMap = {
+    'stock-footage': 'tag-pill', 'text-overlay': 'tag-pill-emerald', 'motion-graphics': 'tag-pill-cyan',
+    'b-roll': 'tag-pill-amber', 'close-up': 'tag-pill-rose', 'slow-motion': 'tag-pill',
+    'screen-recording': 'tag-pill-emerald', 'ui-mockup': 'tag-pill-cyan', 'transition-effect': 'tag-pill-amber',
+    'product-shot': 'tag-pill-rose', 'flat-lay': 'tag-pill', 'lifestyle': 'tag-pill-emerald',
+    'reaction': 'tag-pill-cyan', 'split-screen': 'tag-pill-amber', 'comparison': 'tag-pill-rose',
+    'aerial': 'tag-pill', 'time-lapse': 'tag-pill-emerald', 'cinematic-shot': 'tag-pill-cyan',
+    'talking-head': 'tag-pill-amber', 'voiceover': 'tag-pill-rose', 'captions': 'tag-pill',
+    'animation': 'tag-pill-emerald', 'infographic': 'tag-pill-cyan', 'data-visualization': 'tag-pill-amber'
+  };
+  assetTags.innerHTML = activeScene.tags.map(function(tag) {
+    return '<span class="tag-pill ' + (colorMap[tag] || 'tag-pill') + '">' + tag + '</span>';
+  }).join('');
+
+  // A/B Hooks — 5 variants
+  var nicheData = AI_TEMPLATES[state.params.niche] || AI_TEMPLATES.finance;
+  var hooks = nicheData.hooks;
+  var abHooks = [];
+  var usedIndices = {};
+  for (var hi = 0; hi < 5; hi++) {
+    var idx;
+    do { idx = Math.floor(Math.random() * hooks.length); } while (usedIndices[idx]);
+    usedIndices[idx] = true;
+    abHooks.push(hooks[idx].replace('{premise}', state.params.premise || state.params.niche));
+  }
+
+  var variants = ['A', 'B', 'C', 'D', 'E'];
+  var scores = [92, 87, 78, 73, 68];
+  var colors = ['#7c3aed', '#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd'];
+  abContainer.innerHTML = abHooks.map(function(hook, i) {
+    return '<div class="hook-card bg-zinc-800/30 rounded-lg px-3 py-2.5 hover:bg-zinc-800/50 transition-all" style="border-left-color:' + colors[i] + '"><div class="flex items-center gap-2 mb-1"><span class="text-[10px] font-bold" style="color:' + colors[i] + '">Variant ' + variants[i] + '</span><span class="text-[9px] text-zinc-600 bg-zinc-800/80 px-1.5 py-0.5 rounded">' + activeScene.timestamp + '</span><span class="text-[9px] ml-auto text-zinc-500">Predicted retention: ' + scores[i] + '%</span></div><div class="mt-1"><div class="analytics-bar"><div class="analytics-bar-fill" style="width:' + scores[i] + '%"></div></div></div><p class="text-[11px] text-zinc-400 leading-relaxed mt-1.5">' + escapeHtml(hook) + '</p></div>';
+  }).join('');
+  lucide.createIcons();
+}
+
+
+// ========================================================================
+// EVENT HANDLERS & ACTIONS
+// ========================================================================
+
+function setDuration(dur) {
+  state.params.duration = dur;
+  document.querySelectorAll('.duration-pill').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.dur) === dur);
+  });
+}
+
+function generateScript() {
+  if (state.isGenerating) return;
+  
+  const premise = document.getElementById('premiseInput').value.trim() || document.getElementById('chatInput').value.trim();
+  if (!premise && !state.messages.length) {
+    document.getElementById('chatInput').focus();
+    return;
+  }
+  
+  state.params.niche = document.getElementById('nicheSelect').value;
+  state.params.genre = document.getElementById('genreSelect').value;
+  state.params.premise = premise;
+
+  // Add user message
+  addMessage(premise || `Generate a ${state.params.duration}s ${state.params.niche} script`, 'user');
+  document.getElementById('chatInput').value = '';
+
+  // Show generating state
+  state.isGenerating = true;
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Writing...</span>';
+  lucide.createIcons();
+
+  // Add loading message
+  const loadingMsgId = 'loading-msg';
+  const container = document.getElementById('chatMessages');
+  container.insertAdjacentHTML('beforeend', `<div id="${loadingMsgId}" class="chat-bubble-ai p-3.5">
+    <div class="flex items-center gap-2">
+      <div class="w-5 h-5 rounded-full bg-violet-600/20 flex items-center justify-center">
+        <i data-lucide="sparkles" class="w-3 h-3 text-violet-400"></i>
+      </div>
+      <span class="text-[11px] font-semibold text-violet-400">AI Scriptwriter</span>
+      <span class="text-[11px] text-zinc-500 ml-1 typing-dots" id="typingDots">Analyzing premise</span>
+    </div>
+  </div>`);
+  container.scrollTop = container.scrollHeight;
+  lucide.createIcons();
+
+  // Simulate AI processing
+  setTimeout(() => {
+    const loadingEl = document.getElementById(loadingMsgId);
+    if (loadingEl) loadingEl.remove();
+
+    const response = generateMockResponse(state.params);
+    
+    // Add AI response to messages
+    addMessage(response.chatText, 'ai');
+    
+    // Replace scenes
+    state.scenes = response.scenes;
+    if (state.scenes.length > 0) {
+      state.activeSceneId = state.scenes[0].id;
+    }
+    
+    renderScenes();
+    renderRightPanel();
+    
+    state.isGenerating = false;
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Generate</span>';
+    lucide.createIcons();
+  }, 1800);
+}
+
+function addMessage(text, role) {
+  state.messages.push({ role, text });
+  renderChat();
+}
+
+function setActiveScene(sceneId) {
+  state.activeSceneId = sceneId;
+  renderScenes();
+  renderRightPanel();
+}
+
+function updateSceneField(sceneId, field, value) {
+  const scene = state.scenes.find(s => s.id === sceneId);
+  if (scene) {
+    scene[field] = value;
+  }
+}
+
+function toggleWaveform() {
+  state.waveformPlaying = !state.waveformPlaying;
+  const waveform = document.getElementById('waveform');
+  const icon = document.getElementById('waveformIcon');
+  
+  waveform.classList.toggle('waveform-playing', state.waveformPlaying);
+  waveform.classList.toggle('waveform-paused', !state.waveformPlaying);
+  
+  icon.setAttribute('data-lucide', state.waveformPlaying ? 'pause' : 'play');
+  lucide.createIcons();
+}
+
+let downloadMenuOpen = false;
+function toggleDownloadMenu() {
+  downloadMenuOpen = !downloadMenuOpen;
+  document.getElementById('downloadMenu').classList.toggle('hidden', !downloadMenuOpen);
+}
+
+function downloadScript(format) {
+  document.getElementById('downloadMenu').classList.add('hidden');
+  downloadMenuOpen = false;
+  
+  if (!state.scenes.length) {
+    alert('Generate a script first before downloading.');
+    return;
+  }
+
+  if (format === 'json') {
+    const data = {
+      params: state.params,
+      generatedAt: new Date().toISOString(),
+      totalScenes: state.scenes.length,
+      scenes: state.scenes.map(s => ({
+        timestamp: s.timestamp,
+        duration: `${s.endSec - s.startSec}s`,
+        visualDirection: s.visual,
+        audioDialogue: s.audio,
+        assetTags: s.tags
+      }))
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, `script-${state.params.niche}-${state.params.duration}s.json`);
+  } else {
+    const lines = [
+      `AI-GENERATED SCRIPT`,
+      `─────────────────────────────`,
+      `Niche: ${state.params.niche}`,
+      `Genre: ${state.params.genre}`,
+      `Duration: ${state.params.duration}s`,
+      `Premise: ${state.params.premise || '(not specified)'}`,
+      `Generated: ${new Date().toLocaleString()}`,
+      `─────────────────────────────`,
+      ``
+    ];
+    state.scenes.forEach((s, i) => {
+      lines.push(`SCENE ${i + 1} [${s.timestamp}]`);
+      lines.push(`Visual: ${s.visual}`);
+      lines.push(`Audio: ${s.audio}`);
+      lines.push(`Tags: ${s.tags.join(', ')}`);
+      lines.push(`─────────────────────────────`);
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    downloadBlob(blob, `script-${state.params.niche}-${state.params.duration}s.txt`);
+  }
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function toggleSceneView() {
+  // Simple toggle between left+center view for responsive
+}
+
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ========================================================================
+// INITIALIZATION
+// ========================================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  
+  // Set initial active duration
+  document.querySelector('.duration-pill[data-dur="30"]').classList.add('active');
+  
+  // Close download menu on click outside
+  document.addEventListener('click', (e) => {
+    if (downloadMenuOpen && !e.target.closest('#downloadDropdown')) {
+      document.getElementById('downloadMenu').classList.add('hidden');
+      downloadMenuOpen = false;
+    }
+  });
+});
+</script>
+</body>
+</html>
